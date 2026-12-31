@@ -889,7 +889,8 @@ class TrayApplication(QObject):
         self.window.transcript.setPlainText(text)
         self.window.show_last(text)
         self._count(text, segment["audio"].duration)
-        entry = HistoryEntry(text=text, raw_text=message.get("raw_text", text), model=settings.recognizer,
+        entry = HistoryEntry(text=text, raw_text=message.get("raw_text", text),
+                             model=models.writer(settings.recognizer, message.get("language")),
                              processing_seconds=message["seconds"], audio_seconds=segment["audio"].duration,
                              note="; ".join(notes), audio=segment["audio"])
         self.history.add(entry)
@@ -1279,7 +1280,7 @@ class TrayApplication(QObject):
             if target is not None:  # a microphone test is not a dictation
                 self._count(text, audio.duration if audio is not None else 0.0)
             entry = HistoryEntry(text=text, raw_text=pending["raw_text"],
-                                 model=self.record_settings.recognizer,
+                                 model=models.writer(self.record_settings.recognizer, pending.get("language")),
                                  processing_seconds=pending["seconds"],
                                  audio_seconds=audio.duration if audio is not None else 0.0,
                                  note="; ".join(notes), audio=audio)
@@ -1347,7 +1348,7 @@ class TrayApplication(QObject):
         entry = self._selected_entry()
         if entry is not None:
             self.window.transcript.setPlainText(entry.text)
-            label = models.CATALOG[entry.model].label if entry.model in models.CATALOG else entry.model
+            label = models.label(entry.model)
             self.window.details.setText(f"{label} · {entry.processing_seconds:.2f}s"
                                         + (f" · {entry.note}" if entry.note else ""))
         self._update_history_controls()
@@ -1394,7 +1395,8 @@ class TrayApplication(QObject):
         source = self.history.get(tag)
         audio = source.audio if source is not None else None
         entry = HistoryEntry(text=message["text"], raw_text=message.get("raw_text", message["text"]),
-                             model=job.model, processing_seconds=message["seconds"],
+                             model=models.writer(job.model, message.get("language")),
+                             processing_seconds=message["seconds"],
                              audio_seconds=audio.duration if audio is not None else 0.0,
                              note="re-transcribed", audio=audio)
         self.history.add(entry)

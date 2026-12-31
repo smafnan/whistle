@@ -27,7 +27,7 @@ def test_settings_unicode_roundtrip_and_missing_defaults(tmp_path):
 @pytest.mark.parametrize("changes", [
     {"hotkey": "Ctrl+Alt+"},
     {"hotkey": None},
-    {"language": "ur"},
+    {"language": "xx"},
     {"microphone": True},
     {"microphone": -1},
     {"max_record_seconds": 9},

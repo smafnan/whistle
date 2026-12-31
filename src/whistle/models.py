@@ -145,16 +145,39 @@ CATALOG: dict[str, ModelSpec] = {spec.id: spec for spec in (
 )}
 
 
+# Used beside the chosen model, never instead of it: see urdu.py. Every package brings it along.
+URDU_MODEL = ModelSpec(
+    "urdu", "TinyASR Urdu", "tinyasr", "tinyasr-urdu",
+    "Writes your dictations in Urdu, whichever model writes the other languages.",
+    "Urdu", "Apache-2.0", "TelegramMessenger/TinyASR",
+    "0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239", (
+        ModelFile("models/hi-mr-ur.tzf.gz", "e3e961db0dfb0fc7508b70015280a1e7aae97d5a458840ca08b7d475e59a94ed", 31845582),
+        ModelFile("models/tinylid.bin.gz", "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876", 3877996),
+        ModelFile("models/silero_vad.onnx.gz", "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13", 1936861),
+    ), size_mb=38)
+
 EVERY_MODEL = dict(CATALOG)
 if sys.platform == "darwin":  # the OpenVINO model needs an Intel graphics processor
     del CATALOG["turbo_gpu"]
 
 
 def get(model_id: str) -> ModelSpec:
+    if model_id == URDU_MODEL.id:
+        return URDU_MODEL
     try:
         return CATALOG[model_id]
     except KeyError:
         raise RuntimeError("Unknown speech model selection.") from None
+
+
+def label(model_id: str) -> str:
+    """The name of a model in the history, also of one that a later version no longer has."""
+    return get(model_id).label if model_id in CATALOG or model_id == URDU_MODEL.id else model_id
+
+
+def writer(recognizer: str, language: str | None) -> str:
+    """Which model wrote a dictation in `language` while `recognizer` was the chosen one."""
+    return URDU_MODEL.id if language == "ur" else recognizer
 
 
 def model_directory(root: Path, model_id: str) -> Path:

@@ -91,7 +91,10 @@ workload, check the device/driver, and retry with a short preview.
 
 - Choose the intended spoken language explicitly when establishing a baseline.
   The available languages are English, German, French, Spanish, Italian, Dutch,
-  and Polish. Urdu is not supported by this app's language configuration.
+  Polish, and Urdu.
+- If short Urdu dictations come out in another language, or English ones in Urdu,
+  tick only the language you are about to use. A word or two is little to tell
+  languages apart by; from about three seconds on it is reliable.
 - Check microphone placement and input level with a short preview in a quiet room.
 - Add recurring names or technical terms to the personal dictionary, then compare
   otherwise identical recordings. Use exact replacements only for narrow,

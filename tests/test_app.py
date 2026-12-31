@@ -1711,6 +1711,31 @@ class ScriptedRunner:
         self.cancelled = True
 
 
+def test_a_text_box_starts_urdu_at_the_right(harness):
+    from PySide6.QtCore import Qt
+
+    window = harness.build().window
+    for box in (window.transcript, window.practice):
+        for text, side in (("کیا آپ بھی آئیں گے؟", Qt.AlignmentFlag.AlignRight),
+                           ("Please send the proposal.", Qt.AlignmentFlag.AlignLeft)):
+            box.setPlainText(text)
+            assert box.document().defaultTextOption().alignment() & side
+
+
+def test_voice_check_leaves_urdu_out_because_every_model_writes_it_alike(harness, tmp_path):
+    from whistle import ui
+
+    for ticked, left, prompts in ((["ur", "de"], ["de"], ui.VOICE_PROMPTS_DE), (["ur"], ["en"], ui.VOICE_PROMPTS)):
+        settings = Settings(language=ticked[0] if len(ticked) == 1 else None, spoken_languages=ticked)
+        dialog = ui.VoiceCheckDialog(tmp_path, settings, recorder_factory=ScriptedRecorder, runner=ScriptedRunner())
+        try:
+            assert (dialog.settings.spoken_languages, dialog.settings.language) == (left, left[0])
+            assert dialog.prompts == prompts
+        finally:
+            dialog.close()
+            dialog.deleteLater()
+
+
 def test_voice_check_records_compares_and_reports_errors(harness, monkeypatch, tmp_path):
     from whistle import ui
 
@@ -2610,6 +2635,10 @@ def test_settings_languages_are_ticked_and_several_mean_automatic(harness, monke
         assert "written as English" in dialog.language_note.text()
         dialog.language_boxes["de"].setChecked(True)
         assert "English or German" in dialog.language_note.text()
+        assert "Urdu" not in dialog.language_note.text()
+        dialog.language_boxes["ur"].setChecked(True)
+        assert "tick only Urdu" in dialog.language_note.text()
+        dialog.language_boxes["ur"].setChecked(False)
         saved = dialog.collect()
         assert saved.language is None and saved.spoken_languages == ["en", "de"]
         dialog.language_boxes["en"].setChecked(False)

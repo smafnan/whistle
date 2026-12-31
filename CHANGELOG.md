@@ -4,6 +4,37 @@ Changes to Whistle are recorded here; until 0.6.0 the app was called Whistle
 Dictation, and the entries of those versions keep that name. Versions follow semantic
 versioning; the 0.x series is an early release while desktop compatibility is evaluated.
 
+## [0.11.0] — 2026-12-31
+
+Whistle writes Urdu.
+
+### Added
+
+- **Urdu**, on Windows, macOS and Linux and in every design. Tick it under
+  **Settings → General → Languages you dictate in** or in the first-run guide. Urdu is
+  written by a small recognizer of its own (TinyASR, 38 MB, in every package), whichever
+  speech model writes your other languages; it runs on the processor and offline like the
+  rest. With other languages ticked as well, the same key serves them all: Whistle hears
+  whether a dictation is Urdu.
+- Urdu is shown from right to left and with joined letters in the window and the
+  history, also when English words stand in it. The clean-up knows its punctuation.
+
+### Fixed
+
+- On Windows, `--transcribe` failed when its output went to a file or another program and
+  the text held letters outside the Windows code page, such as Urdu or Polish ones. Such
+  output is now UTF-8.
+
+### Measured
+
+On 58 recordings of read Urdu (FLEURS test set) the recognizer got 15.1 % of the words
+wrong and took 0.2 seconds for a recording of about 9 seconds on the processor of the
+development laptop. With English and Urdu ticked, 57 of the 58 were recognized as Urdu,
+and none of 180 recordings in English and German was, 100 of them English with a South
+Asian accent. In pieces of 1.5 seconds 52 of the 58 were found and 5 of 140 others were
+taken for Urdu: a dictation of a word or two can come out in the wrong language. Tick only
+Urdu to rule that out. Spoken Urdu from a live microphone has not been tested yet.
+
 ## [0.10.0] — 2026-12-31
 
 Whistle on macOS and Linux, as a preview.

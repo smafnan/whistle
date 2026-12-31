@@ -15,7 +15,7 @@ Whisper large-v3-turbo runs on an Intel GPU or on the CPU, and Parakeet (several
 times faster on a CPU), Whisper small (which can translate) and the compact Cactus
 Whistle model are available in Settings.
 
-**Version 0.10.0 · Experimental · Windows x64 · macOS on Apple chips (preview) · Linux x86_64 (preview)**
+**Version 0.11.0 · Experimental · Windows x64 · macOS on Apple chips (preview) · Linux x86_64 (preview)**
 
 Download the release for your system from the **Releases** page of this repository
 · [User guide](docs/USER_GUIDE.md)
@@ -38,7 +38,8 @@ and to the other four:
 - One key of your choice (Right Ctrl by default, picked by pressing it) or a key
   combination: hold to talk, double-tap for hands-free, Escape cancels.
 - Hands-free dictation that writes each sentence when you pause and keeps listening.
-- Several languages at once: each dictation is written in the language spoken.
+- Several languages at once: each dictation is written in the language spoken. English,
+  German, French, Spanish, Italian, Dutch, Polish and Urdu.
 - Eight offline models with in-app, checksum-verified downloads, including Cohere
   Transcribe 2 and Cohere Transcribe 2 Nano on a GPU and Whisper large-v3-turbo on
   an Intel GPU, and **Compare models**, which scores every downloaded model on
@@ -67,7 +68,8 @@ and to the other four:
 
 All recognizers run speech locally. The portable release bundles three models:
 Cactus Whistle (17 MB), Cohere Transcribe 2 Nano (about 0.53 GB, for a GPU) and Parakeet
-TDT 0.6B v3 (about 0.67 GB, for the CPU). Whisper Turbo for the CPU (about 1.62 GB)
+TDT 0.6B v3 (about 0.67 GB, for the CPU), and beside them TinyASR (38 MB, for the
+CPU), which writes Urdu. Whisper Turbo for the CPU (about 1.62 GB)
 is no longer bundled, so that the ZIP stays under the 2 GiB limit for a
 release file. Setup, for a source installation, downloads Whisper Turbo, Parakeet
 and the GPU models your computer can run: Cohere Transcribe 2 Nano with a GPU that
@@ -255,10 +257,11 @@ before copying after partial delivery.
 
 The initial build passed **156 automated tests and 19 subtests**, native model
 diagnostics, synthetic speech recognition, and source/portable startup checks.
-Version 0.10.0 passes its automated tests from source on each system: **795 on
-Windows, 808 on Linux and 753 on a Mac**, each with 19 subtests; tests about another
-system's keys are left out. The Mac and Linux files were installed on fresh test
-computers, where they started and transcribed a recorded clip. A
+Version 0.11.0 passes its automated tests from source on each system: **821 on
+Windows, 835 on Linux and 780 on a Mac**, each with 19 subtests; tests about another
+system's keys are left out. The finished Mac and Linux packages
+were started on the computers that built them and transcribed recorded clips in English
+and Urdu; those of version 0.10.0 were also installed on fresh test computers. A
 packaged copy of version 0.8.1 passed the doctor and the offscreen start test in
 each of the four designs, downloaded Cohere Transcribe 2 with its own downloader
 and loaded it. The release ZIP of version 0.6.0 was unpacked into an

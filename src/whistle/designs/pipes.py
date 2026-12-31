@@ -405,7 +405,7 @@ class Home(Scene):
         if len(kit.wrap(words, face, room)) > rows:
             face = kit.font(T, 15, 400)
         for index, row in enumerate(kit.wrap(words, face, room, max(1, rows))):
-            kit.text(painter, frame.left, top + 58 + index * 25, row, face, colour)
+            kit.dictated(painter, frame.left, room, top + 58 + index * 25, row, words, face, colour)
         figures = facts.figures[:4]
         if figures:
             pitch = (frame.right - start) / 2

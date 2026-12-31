@@ -77,6 +77,7 @@ def editor(tmp_path):
 
 
 @pytest.mark.parametrize("text", ["Hello world, this is a test!", "Größe, Übung, süß: 5 € „ja“ – 😀 end",
+                                  "میں کل دفتر آؤں گا، ٹھیک ہے؟ جی ہاں۔",
                                   "long " * 60 + "end"])
 def test_text_arrives_unchanged(editor, text):
     win32.insert_text(text, win32.capture_target())

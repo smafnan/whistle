@@ -636,7 +636,7 @@ class Sign(Scene):
                             break
                 rows = kit.wrap(facts.last, face, inner, max(1, int((foot - first) // leading) + 1))
                 for index, row in enumerate(rows):
-                    kit.text(painter, plate.left() + 20, first + index * leading, row, face, PRINT)
+                    kit.dictated(painter, plate.left() + 20, inner, first + index * leading, row, facts.last, face, PRINT)
             else:  # nothing yet: say how to begin
                 words = f"Nothing dictated yet. {facts.verb} {facts.key} {facts.tail}"
                 for index, row in enumerate(kit.wrap(words, face, inner, 2)):

@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import designs, motion, theme
+from .language import right_to_left
 from .motion import Motion, Spring, mix
 
 
@@ -645,9 +646,12 @@ class HistoryRows(QStyledItemDelegate):
         painter.setFont(words)
         painter.setPen(QColor(p.text if details.get("spoken", True) else p.muted))
         text = details.get("text") or str(index.data(Qt.ItemDataRole.DisplayRole) or "")
+        painter.setLayoutDirection(Qt.LayoutDirection.RightToLeft if right_to_left(text)
+                                   else Qt.LayoutDirection.LeftToRight)
         painter.drawText(QRectF(left, rect.top() + 9, right - left, 22),
                          Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
                          QFontMetricsF(words).elidedText(text, Qt.TextElideMode.ElideRight, right - left))
+        painter.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         small = QFont(option.font)
         small.setPixelSize(12)
         metrics = QFontMetricsF(small)

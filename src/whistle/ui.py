@@ -23,6 +23,7 @@ from .audio import input_devices
 from .config import Settings
 from .designs import Facts, PillFacts
 from .keyhook import canonical_shortcut, capture_key, is_single_key, key_from_vkey, parse_key
+from .language import right_to_left
 from . import motion
 from .plate import Plate
 from .theme import DARK, ICE, stylesheet
@@ -418,6 +419,18 @@ class _WhenEnabledButton(GlowButton):
         super().changeEvent(event)
         if event.type() == QEvent.Type.EnabledChange:
             self.setVisible(self.isEnabled())
+
+
+def _follow_script(edit: QPlainTextEdit) -> None:
+    """Keep the box on the side its text is read from: Urdu starts at the right."""
+    def follow() -> None:
+        side = Qt.AlignmentFlag.AlignRight if right_to_left(edit.toPlainText()) else Qt.AlignmentFlag.AlignLeft
+        side |= Qt.AlignmentFlag.AlignAbsolute  # or a paragraph read from the right mirrors the side again
+        option = edit.document().defaultTextOption()
+        if option.alignment() != side:
+            option.setAlignment(side)
+            edit.document().setDefaultTextOption(option)
+    edit.textChanged.connect(follow)
 
 
 class _PracticeBox(QPlainTextEdit):
@@ -966,6 +979,7 @@ class MainWindow(QMainWindow):
 
         layout.addLayout(step(3, "Try it: click in the box, hold your key and say a sentence."))
         self.practice = _PracticeBox()
+        _follow_script(self.practice)
         self.practice.setPlaceholderText("Your words appear here. It works the same in any other application.")
         self.practice.setMinimumHeight(84)
         layout.addWidget(self.practice, 1)
@@ -1097,6 +1111,7 @@ class MainWindow(QMainWindow):
         self.history_list = HistoryList()
         layout.addWidget(self.history_list, 1)
         self.transcript = QPlainTextEdit()
+        _follow_script(self.transcript)
         self.transcript.setReadOnly(True)
         self.transcript.setPlaceholderText("Select a dictation to see its text.")
         self.transcript.setMaximumHeight(150)
@@ -1213,7 +1228,7 @@ class MainWindow(QMainWindow):
             stamp = time.strftime("%H:%M", created)
             # A dictation kept from an earlier day shows its date; the tooltip has both.
             when = stamp if time.strftime("%Y-%m-%d", created) == today else time.strftime("%d %b", created).lstrip("0")
-            label = models.CATALOG[entry.model].label if entry.model in models.CATALOG else entry.model
+            label = models.label(entry.model)
             preview = " ".join(entry.text.split())
             meta = label
             if entry.audio_seconds > 0:
@@ -1324,6 +1339,10 @@ class VoiceCheckDialog(_Dialog):
         from .audio import MicrophoneRecorder
         from .sidecar import SideRunner
 
+        from .language import URDU, spoken_languages, without_urdu
+
+        # Urdu has a recognizer of its own, the same for every model: there is nothing to compare.
+        urdu, settings = URDU in spoken_languages(settings), without_urdu(settings)
         self.root, self.settings, self.prompts = root, settings, prompts or voice_prompts(settings)
         self.recorder_factory = recorder_factory or MicrophoneRecorder
         self.runner = runner or SideRunner(root)
@@ -1342,7 +1361,9 @@ class VoiceCheckDialog(_Dialog):
         layout.addWidget(title)
         layout.addWidget(_note("Read each sentence aloud in your normal voice, with the microphone you "
                                "dictate with. The recordings stay in memory and are deleted when this "
-                               "window closes. Every downloaded model then transcribes them."))
+                               "window closes. Every downloaded model then transcribes them."
+                               + (" Urdu is written by the same recognizer with every model, so it is not "
+                                  "compared here." if urdu else "")))
         self.progress = QLabel()
         self.progress.setObjectName("eyebrow")
         layout.addWidget(self.progress)
@@ -2044,7 +2065,7 @@ class SettingsDialog(_Dialog):
         spec = models.get(self.recognizer.currentData())
         if not names:
             style, text = "danger", "Choose at least one language."
-        elif spec.languages == "English" and names != ["English"]:
+        elif spec.languages == "English" and set(names) - {"English", "Urdu"}:
             style, text = "warning", f"{spec.label} understands English only. Choose another speech model below."
         elif len(names) == 1:
             style, text = "muted", f"Everything you say is written as {names[0]}."
@@ -2052,6 +2073,8 @@ class SettingsDialog(_Dialog):
             listed = ", ".join(names[:-1]) + " or " + names[-1]
             style, text = "muted", (f"Speak {listed} as you like. Each dictation is written in the language "
                                     "you spoke, with the same key and no switching.")
+        if "Urdu" in names and len(names) > 1:
+            text += " If very short Urdu dictations come out in another language, tick only Urdu."
         self.language_note.setText(text)
         _restyle(self.language_note, style)
 

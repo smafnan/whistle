@@ -5,7 +5,8 @@ The project's own source is [MIT licensed](LICENSE). That license does not repla
 the licenses of the model, runtime, Qt, or other dependencies.
 The portable build retains separate native Qt and Cactus Whistle libraries and includes
 dependency license resources in `licenses/`. It bundles three speech models:
-Cactus Whistle, Cohere Transcribe 2 Nano and Parakeet TDT 0.6B v3. The other models in
+Cactus Whistle, Cohere Transcribe 2 Nano and Parakeet TDT 0.6B v3, and beside them
+TinyASR for Urdu. The other models in
 the table are not part of the build; the user downloads them in the app. Upstream
 components retain their own copyrights and license terms.
 
@@ -17,6 +18,7 @@ components retain their own copyrights and license terms.
 | Cohere Transcribe 2 and Cohere Transcribe 2 Nano, GGUF Q8_0 conversions | Local GPU speech recognition; Apache-2.0; revisions `c5ee570b152bafdede71a08da15a10526d889209` (Cohere Transcribe 2) and `e964315c3683c5c767418452ccce0819f455ac11` (Nano); see `models/COHERE-NOTICE.txt` | https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf ; https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf ; https://huggingface.co/CohereLabs/cohere-transcribe-2.0 ; https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano |
 | transcribe.cpp / ggml | Runs the Cohere GGUF models on a GPU through Vulkan (MIT); Python packages `transcribe-cpp` and `transcribe-cpp-native`. The native package is built on ggml and includes miniz and Silero VAD code (all MIT); it carries their license files | https://github.com/handy-computer/transcribe.cpp |
 | Parakeet TDT 0.6B v3 and v2 (NVIDIA), ONNX INT8 exports | Local CPU speech recognition; CC BY 4.0; revisions in `models.py`; see `models/PARAKEET-NOTICE.txt` | https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3 ; https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx ; https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx |
+| TinyASR: engine, model for Hindi, Marathi and Urdu, language detector, Silero VAD | Local CPU recognition of Urdu; Apache-2.0 (Silero VAD: MIT); engine built from commit `c2e03f26442ab2e4b9e14c3919a85eede2f86d84`, files of revision `0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239` | https://github.com/dkaraush/tinyasr ; https://huggingface.co/TelegramMessenger/TinyASR |
 | Whisper small (OpenAI), CTranslate2 conversion | Optional download; MIT; revision `536b0662742c02347bc0e980a01041f333bce120` | https://huggingface.co/Systran/faster-whisper-small |
 | Ollama or another OpenAI-compatible server | Optional AI clean-up; not bundled, installed and run separately by the user | https://ollama.com/ |
 | onnx-asr | Parakeet model execution with ONNX Runtime (MIT) | https://github.com/istupakov/onnx-asr |
@@ -43,7 +45,8 @@ and PyInstaller license files, the Cactus Whistle Apache-2.0 text, the Whisper T
 MIT text and the Parakeet CC BY 4.0 attribution notice into the distribution. For
 the Cohere models it also copies the Apache-2.0 text
 (`licenses/Cohere-Transcribe-Apache-2.0.txt`) and their attribution notice
-(`licenses/Cohere-Transcribe-NOTICE.txt`, from `models/COHERE-NOTICE.txt`). The source package and
+(`licenses/Cohere-Transcribe-NOTICE.txt`, from `models/COHERE-NOTICE.txt`), and for the
+Urdu engine and its models `licenses/TinyASR-Apache-2.0.txt`. The source package and
 model revisions are recorded in `models/manifest.json` and the architecture docs.
 
 ## Handy MIT notice

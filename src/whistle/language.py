@@ -10,6 +10,10 @@ when present.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
+
+# Written by a recognizer of its own (urdu.py), whichever speech model is chosen.
+URDU = "ur"
 
 # Frequent function words per language; chosen to be distinctive against the others.
 _WORDS = {
@@ -34,13 +38,16 @@ _WORDS = {
           "nog al wel geen",
     "pl": "i w z na do nie to jest są był się ja ty on ona my wy oni ten ta te że co jak kiedy gdzie dlaczego ale lub "
           "czy tak proszę dziękuję mój twój jego jej nasz mieć być bardzo też już jeszcze dla od po przez",
+    "ur": "ہے ہیں تھا تھی تھے ہوں ہوا کا کی کے کو میں سے پر نے اور یہ وہ اس ان کہ جو تو بھی نہیں کیا کر گیا گئی ایک "
+          "یا تک ہی اپنے اپنی میرا میری آپ ہم مجھے تم لیے ساتھ بعد جب اب پھر کوئی کچھ کیوں کیسے کہاں رہا رہی رہے",
 }
 WORDS = {code: frozenset(words.split()) for code, words in _WORDS.items()}
 # Letters that occur in one candidate and are strong evidence for it.
-_LETTERS = {"de": "äöüß", "fr": "çœêèàùâîôû", "es": "ñ¿¡áíóú", "it": "ìòàèé", "pl": "ąćęłńśźżó", "nl": ""}
+_LETTERS = {"de": "äöüß", "fr": "çœêèàùâîôû", "es": "ñ¿¡áíóú", "it": "ìòàèé", "pl": "ąćęłńśźżó", "nl": "",
+            "ur": "ابپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوہھءیئے"}
 _TOKEN = re.compile(r"[^\W\d_]+")
 LANGUAGE_NAMES = {"en": "English", "de": "German", "fr": "French", "es": "Spanish", "it": "Italian",
-                  "nl": "Dutch", "pl": "Polish"}
+                  "nl": "Dutch", "pl": "Polish", URDU: "Urdu"}
 
 
 def text_language(text: str, candidates: list[str] | tuple[str, ...]) -> str | None:
@@ -64,6 +71,37 @@ def text_language(text: str, candidates: list[str] | tuple[str, ...]) -> str | N
     return ranked[0][0]
 
 
+def arabic_script(text: str) -> float:
+    """The share of the words that are written in the Arabic script, as Urdu is."""
+    words = _TOKEN.findall(text)
+    return sum("\u0600" <= word[0] <= "\u06ff" for word in words) / len(words) if words else 0.0
+
+
+# The Urdu recognizer writes English it is given in Latin letters. Of 58 whole recordings in Urdu and 140
+# in English and German none came between 9 % and 95 % of words in the Arabic script; the line is
+# nearer to the bottom because Urdu with many English words is still Urdu.
+URDU_SCRIPT_SHARE = 0.3
+
+
+def right_to_left(text: str) -> bool:
+    """Whether a text is Urdu by its letters, and so read from the right."""
+    return arabic_script(text) >= URDU_SCRIPT_SHARE
+
+
+def spoken_languages(settings) -> list[str]:
+    """The languages of a dictation with these settings: the fixed one, or all that are ticked."""
+    return [settings.language] if settings.language else list(settings.spoken_languages)
+
+
+def without_urdu(settings):
+    """The settings for the chosen speech model, which is never asked for Urdu. When one other
+    language is left, it is named to the model; when Urdu is the only one, English is."""
+    if URDU not in spoken_languages(settings):
+        return settings
+    others = [code for code in spoken_languages(settings) if code != URDU] or ["en"]
+    return replace(settings, spoken_languages=others, language=others[0] if len(others) == 1 else None)
+
+
 def choose_language(reported: str | None, text: str, spoken: list[str], hint: str | None) -> str | None:
     """The language to treat a transcript as: the fixed hint, else what the recognizer
     reported if it is one the user speaks, else a guess from the text, else the first."""
@@ -81,7 +119,7 @@ def choose_language(reported: str | None, text: str, spoken: list[str], hint: st
 # (measured on German audiobook clips: punctuated 3/15 without it, 15/15 with it).
 _STYLE = {"en": "Hello, how are you?", "de": "Hallo, wie geht es Ihnen?", "fr": "Bonjour, comment allez-vous ?",
           "es": "Hola, ¿cómo estás?", "it": "Ciao, come stai?", "nl": "Hallo, hoe gaat het?",
-          "pl": "Cześć, jak się masz?"}
+          "pl": "Cześć, jak się masz?", "ur": "السلام علیکم، آپ کیسے ہیں؟"}
 PROMPT_LIMIT = 240  # characters; a long prompt displaces the audio context
 
 

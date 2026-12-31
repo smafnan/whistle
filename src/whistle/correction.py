@@ -174,7 +174,7 @@ def apply_vocabulary(text: str, vocabulary: list[str], threshold: float = DEFAUL
 
 def _opens_sentence(kept: str) -> bool:
     stripped = kept.rstrip()
-    return not stripped or stripped[-1] in ".!?…"
+    return not stripped or stripped[-1] in ".!?…؟۔"
 
 
 def _remove_matches(text: str, pattern: re.Pattern[str]) -> str:

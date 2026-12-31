@@ -18,7 +18,7 @@ try {
     if ($manifest.architecture -ne 'win_amd64') {
         throw 'This release script currently packages the Windows AMD64 build only.'
     }
-    foreach ($requiredFile in @('LICENSE','README.md','settings.example.json','models\libneedle.dll','models\whistle.cact','models\cohere-transcribe-2.0-nano\cohere-transcribe-2.0-nano-Q8_0.gguf','models\parakeet-tdt-0.6b-v3\encoder-model.int8.onnx','licenses\Cactus-Apache-2.0.txt','licenses\Python-LICENSE.txt','licenses\Whisper-Turbo-MIT.txt','licenses\Parakeet-CC-BY-4.0-NOTICE.txt','licenses\Cohere-Transcribe-Apache-2.0.txt','licenses\Cohere-Transcribe-NOTICE.txt','_internal\certifi\cacert.pem','_internal\transcribe_cpp_native-0.6.0.dist-info\entry_points.txt','_internal\transcribe_cpp_native\_native\transcribe.dll','_internal\transcribe_cpp_native\_native\ggml-vulkan.dll','licenses\transcribe-cpp-native\transcribe_cpp_native-0.6.0.dist-info\licenses\LICENSE')) {
+    foreach ($requiredFile in @('LICENSE','README.md','settings.example.json','models\libneedle.dll','models\whistle.cact','models\cohere-transcribe-2.0-nano\cohere-transcribe-2.0-nano-Q8_0.gguf','models\parakeet-tdt-0.6b-v3\encoder-model.int8.onnx','models\tinyasr-urdu\models\hi-mr-ur.tzf.gz','models\tinyasr-urdu\models\tinylid.bin.gz','models\tinyasr-urdu\models\silero_vad.onnx.gz','_internal\native\tinyasr.dll','licenses\TinyASR-Apache-2.0.txt','licenses\Cactus-Apache-2.0.txt','licenses\Python-LICENSE.txt','licenses\Whisper-Turbo-MIT.txt','licenses\Parakeet-CC-BY-4.0-NOTICE.txt','licenses\Cohere-Transcribe-Apache-2.0.txt','licenses\Cohere-Transcribe-NOTICE.txt','_internal\certifi\cacert.pem','_internal\transcribe_cpp_native-0.6.0.dist-info\entry_points.txt','_internal\transcribe_cpp_native\_native\transcribe.dll','_internal\transcribe_cpp_native\_native\ggml-vulkan.dll','licenses\transcribe-cpp-native\transcribe_cpp_native-0.6.0.dist-info\licenses\LICENSE')) {
         if (-not (Test-Path -LiteralPath (Join-Path $sourcePath $requiredFile) -PathType Leaf)) {
             throw "Incomplete distribution: $requiredFile"
         }
@@ -36,7 +36,7 @@ try {
     }
     # Only the models every build ships are packaged. Models added for this computer
     # (Build.ps1 -LocalModels) or downloaded later from Settings > Models stay out of the release.
-    $bundledModels = @('libneedle.dll','whistle.cact','manifest.json','cohere-transcribe-2.0-nano','parakeet-tdt-0.6b-v3')
+    $bundledModels = @('libneedle.dll','whistle.cact','manifest.json','cohere-transcribe-2.0-nano','parakeet-tdt-0.6b-v3','tinyasr-urdu')
     $skippedModels = [ordered]@{}
     # Key and certificate files are left out so that no secret can slip into a release. The one
     # exception is the public list of certificate authorities: without it no model can be downloaded.

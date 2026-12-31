@@ -22,6 +22,7 @@ from PySide6.QtGui import (QColor, QFontMetricsF, QImage, QLinearGradient, QPain
 from PySide6.QtWidgets import QWidget
 
 from .. import desktop, motion, theme
+from ..language import right_to_left
 from . import base, kit, marks
 from .base import LIVE, Design, Facts, NavLook, PillFacts, PillLook, Scene, title as title_of
 
@@ -478,7 +479,8 @@ class Board(Scene):
         first, second = self._key_rows()
         moving = rows["key1"].set(first, lay.cols, animated)
         moving = rows["key2"].set(second, lay.cols, animated, 0.03) or moving
-        said = _said(facts.last, lay.cols, max(1, lay.rows))
+        # Urdu letters join: they cannot stand on a flap each, and are written across blank ones.
+        said = _said("" if right_to_left(facts.last) else facts.last, lay.cols, max(1, lay.rows))
         for index in range(4):
             words = said[index] if index < lay.rows else ""
             moving = rows[f"last{index}"].set(words, lay.cols, animated, 0.06 + 0.03 * index) or moving
@@ -691,6 +693,12 @@ class Board(Scene):
         for index in range(lay.rows):
             name = f"last{index}"
             rows[name].paint(painter, x, lay.said_y + index * (h + lay.between), w, h, gap, SAID, ratio, tips, name)
+        if right_to_left(facts.last):
+            face, room = kit.font(kit.UI, h * 0.56, 600), lay.right - x
+            for index, row in enumerate(kit.wrap(facts.last, face, room - gap * 2, max(1, lay.rows))):
+                if not rows[f"last{index}"].text().strip() and not any(cell.queue for cell in rows[f"last{index}"].cells):
+                    middle = lay.said_y + index * (h + lay.between) + h / 2
+                    kit.dictated(painter, x, room - gap, middle + h * 0.17, row, facts.last, face, SAID)
 
     def _paint_level(self, painter: QPainter, x: float, y: float, w: int, h: int, gap: int, ratio: float,
                      first: int, count: int, cells: list[_Cell]) -> None:

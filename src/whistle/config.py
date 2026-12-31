@@ -10,7 +10,7 @@ from pathlib import Path
 from .desktop import DEFAULT_HOTKEY
 from .models import CATALOG
 
-LANGUAGES = {"en", "de", "fr", "es", "it", "nl", "pl"}
+LANGUAGES = {"en", "de", "fr", "es", "it", "nl", "pl", "ur"}
 RECOGNIZERS = set(CATALOG)
 # hold_or_toggle: a press held for HOLD_THRESHOLD_SECONDS or longer stops on release;
 # a shorter tap keeps recording until the next press.

@@ -223,7 +223,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build.ps1
 The output is `dist/Whistle/Whistle.exe` with supporting files.
 The build script copies three models from the project's `models/` folder: Cactus Whistle
 with its runtime (17 MB), Cohere Transcribe 2 Nano (0.53 GB, GPU) and Parakeet TDT
-0.6B v3 (0.67 GB, CPU). It stops and names the download command when one of them
+0.6B v3 (0.67 GB, CPU), and the files for Urdu (38 MB). It stops and names the download command when one of them
 is missing. CPU Whisper large-v3-turbo (1.62 GB) is no longer bundled, so that the
 release ZIP stays under the 2 GiB limit for a release file; every other model
 is downloaded in the app under Settings → Models. The script also copies the
@@ -273,7 +273,7 @@ The script reads the project version and writes
 `releases/Whistle-v<version>-windows-x64.zip` plus `releases/SHA256SUMS.txt`
 for this version. It checks the AMD64 manifest and required files, keeps the
 complete portable folder layout, and excludes `data/`, logs, WAV files, and
-common sensitive file types. Under `models/` it ships only the three bundled
+common sensitive file types. Under `models/` it ships only the bundled
 models: Cactus Whistle with its runtime and manifest, Cohere Transcribe 2 Nano and
 Parakeet TDT 0.6B v3. Models added with `-LocalModels` or downloaded by running
 the build (for example Cohere Transcribe 2 from Settings → Models) are left out
@@ -322,6 +322,11 @@ export PYTHONPATH=src
 for model in whistle cohere_nano parakeet; do python -m whistle --download $model; done
 python scripts/build_unix.py
 ```
+
+Every package, also the Windows one, contains the Urdu engine and its files:
+`python scripts/build_tinyasr.py` builds the engine into `build/native` (it needs Git and Rust),
+and `python -m whistle --download urdu` fetches the files. Without the engine the app runs from
+source as well, and only Urdu does not work.
 
 Linux also needs `libportaudio2`, `zstd`, `desktop-file-utils` and the `appimagetool` program,
 whose path goes into `APPIMAGETOOL`. The files are written to `releases/`, each with a

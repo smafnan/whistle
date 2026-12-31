@@ -237,9 +237,9 @@ def test_load_verifies_then_builds_the_right_recognizer(tmp_path, monkeypatch, m
     built = []
     monkeypatch.setattr(models, "verify", lambda root, selected: tmp_path / selected)
     monkeypatch.setattr(whisper, "WhisperRecognizer",
-                        lambda directory, translate: built.append(("whisper", directory.name, translate)))
+                        lambda directory, translate: built.append(("whisper", directory.name, translate)) or SimpleNamespace())
     monkeypatch.setattr(parakeet, "ParakeetRecognizer",
-                        lambda directory, name: built.append(("onnx", directory.name, name)))
+                        lambda directory, name: built.append(("onnx", directory.name, name)) or SimpleNamespace())
     engine.load_recognizer(tmp_path, model_id)
     spec = models.get(model_id)
     expected = spec.translate if engine_name == "whisper" else spec.onnx_name
@@ -688,7 +688,7 @@ def test_gpu_model_loader_passes_the_compile_cache(tmp_path, monkeypatch):
 
     built = []
     monkeypatch.setattr(models, "verify", lambda root, selected: tmp_path / selected)
-    monkeypatch.setattr(ovwhisper, "OpenVinoWhisperRecognizer", lambda directory, cache: built.append((directory.name, cache)))
+    monkeypatch.setattr(ovwhisper, "OpenVinoWhisperRecognizer", lambda directory, cache: built.append((directory.name, cache)) or SimpleNamespace())
     engine.load_recognizer(tmp_path, "turbo_gpu")
     assert built == [("turbo_gpu", tmp_path / "data" / "cache" / "openvino")]
 
@@ -1161,7 +1161,7 @@ def test_gguf_model_loader_opens_the_pinned_file(tmp_path, monkeypatch):
 
     built = []
     monkeypatch.setattr(models, "verify", lambda root, selected: tmp_path / selected)
-    monkeypatch.setattr(transcribecpp, "GgufRecognizer", lambda path, smaller=None: built.append((path, smaller)))
+    monkeypatch.setattr(transcribecpp, "GgufRecognizer", lambda path, smaller=None: built.append((path, smaller)) or SimpleNamespace())
     engine.load_recognizer(tmp_path, "cohere_nano")
     engine.load_recognizer(tmp_path, "cohere")
     assert built == [(tmp_path / "cohere_nano" / "cohere-transcribe-2.0-nano-Q8_0.gguf", None),

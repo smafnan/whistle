@@ -34,8 +34,12 @@ Setup also downloads the pinned Parakeet TDT 0.6B v3 ONNX INT8 files to
 licensed CC BY 4.0; the attribution is `PARAKEET-NOTICE.txt`. Downloaded weights and
 native binaries are excluded from Git history.
 
-The portable build bundles three models from this folder: the Cactus Whistle files,
-`cohere-transcribe-2.0-nano/` and `parakeet-tdt-0.6b-v3/`. It no longer bundles
+`tinyasr-urdu/` (about 38 MB, Apache-2.0) holds the Urdu model, its language detector and
+its voice detector. `--download urdu` fetches them; the engine that reads them is built by
+`scripts/build_tinyasr.py`.
+
+The portable build bundles these models from this folder: the Cactus Whistle files,
+`cohere-transcribe-2.0-nano/`, `parakeet-tdt-0.6b-v3/` and `tinyasr-urdu/`. It no longer bundles
 `whisper-large-v3-turbo/`, so that the release ZIP stays under the 2 GiB
 limit for a release file. Every other model is downloaded in the app under
 Settings → Models. `scripts\Build.ps1 -LocalModels` also puts every other model

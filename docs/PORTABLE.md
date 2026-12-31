@@ -59,6 +59,7 @@ runs on a graphics processor) and Parakeet TDT 0.6B v3 (0.67 GB, runs on the
 processor). On its first start the app uses Cohere Transcribe 2 Nano when this PC
 has a graphics processor with a Vulkan driver that fits it, otherwise Parakeet v3.
 If Nano cannot start, the app loads Parakeet v3 instead, says so and keeps it.
+The recognizer for Urdu (38 MB) is bundled too; it works beside each of them.
 
 **Cohere Transcribe 2 comes by itself.** The most accurate model (2.35 GB) is too
 large for the ZIP. On the first start of a new copy, when the graphics processor

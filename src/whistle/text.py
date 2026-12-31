@@ -25,7 +25,7 @@ def format_transcript(text: str, settings: Settings, language: str | None = None
         text = re.sub(rf"(?<!\w)(?:{alternatives})(?!\w)",
                       lambda match: lookup[match.lastgroup], text, flags=re.IGNORECASE)
     if settings.cleanup:
-        text = re.sub(r"\s+([,.;:!?])", r"\1", text)
+        text = re.sub(r"\s+([,.;:!?،؛؟۔])", r"\1", text)
         # Some recognizers glue a currency amount to the previous word ("is$420").
         # Only after a lowercase letter, so prefixes such as "US$420" stay intact.
         text = re.sub(r"([^\W\d_])(?=[$€£]\d)",
@@ -33,8 +33,8 @@ def format_transcript(text: str, settings: Settings, language: str | None = None
         # Only capitalize the first character. Preserve names and domain-specific casing.
         if text:
             text = text[0].upper() + text[1:]
-    if settings.terminal_punctuation and text and text[-1] not in '.!?…"”\')':
-        text += "."
+    if settings.terminal_punctuation and text and text[-1] not in '.!?…"”\')؟۔':
+        text += "۔" if "\u0600" <= text[-1] <= "\u06ff" else "."
     # Apply again after personal replacements; they must not introduce controls either.
     text = "".join(" " if unicodedata.category(c).startswith("C") else c for c in text)
     return re.sub(r"\s+", " ", text).strip()

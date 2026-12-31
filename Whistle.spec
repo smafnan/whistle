@@ -22,6 +22,12 @@ if linux:
                               if os.path.exists(os.path.join(folder, portaudio))), '.'))
 if mac:
     all_hiddenimports += ['AppKit', 'ApplicationServices', 'Quartz', 'whistle.mac']
+# The Urdu recognizer, made by scripts/build_tinyasr.py. A build without it would say so only to
+# somebody who ticks Urdu, so it stops here instead.
+urdu = project / 'build' / 'native' / ('tinyasr.dll' if sys.platform == 'win32' else 'libtinyasr.dylib' if mac else 'libtinyasr.so')
+if not urdu.is_file():
+    raise SystemExit(f'{urdu} is missing. Build it with: python scripts/build_tinyasr.py')
+all_binaries.append((str(urdu), 'native'))
 openvino = () if mac else ('openvino', 'openvino_genai', 'openvino_tokenizers')  # Intel graphics only
 for package in ('faster_whisper', 'ctranslate2', 'tokenizers', 'av', 'onnxruntime', 'onnx_asr',
                 *openvino, 'transcribe_cpp', 'transcribe_cpp_native'):

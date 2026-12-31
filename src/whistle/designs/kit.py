@@ -8,6 +8,8 @@ from pathlib import Path
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QGuiApplication, QPainter, QPainterPath, QPen
 
+from ..language import right_to_left
+
 UI = "Segoe UI Variable Text"
 DISPLAY = "Segoe UI Variable Display"
 BLACK = "Segoe UI Black"
@@ -74,6 +76,15 @@ def text(painter: QPainter, x: float, baseline: float, words: str, face: QFont, 
     painter.setPen(QColor(colour))
     painter.drawText(QPointF(x, baseline), words)
     return width
+
+
+def dictated(painter: QPainter, x: float, room: float, baseline: float, row: str, whole: str, face: QFont,
+             colour) -> None:
+    """One row of the dictated text `whole`: from `x`, or for Urdu from the right edge of `room`."""
+    if right_to_left(whole):  # the marks keep the order of a row that has English words in it
+        text(painter, x + room, baseline, f"\u2067{row}\u2069", face, colour, "r")
+    else:
+        text(painter, x, baseline, row, face, colour)
 
 
 def elide(words: str, face: QFont, limit: float) -> str:

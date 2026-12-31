@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import io
 import json
 import logging
 import multiprocessing
@@ -126,15 +127,24 @@ def hand_over(verb: str | None, tell) -> bool:
     return send_command(verb or "show")
 
 
+def write_utf8() -> None:
+    """Redirected output is UTF-8: the Windows code page has no Urdu or Polish letters, and printing them fails."""
+    for stream in (sys.stdout, sys.stderr):
+        # A windowed program without a redirection has no streams at all.
+        if isinstance(stream, io.TextIOWrapper) and not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     multiprocessing.freeze_support()
-    from .models import CATALOG
+    write_utf8()
+    from .models import CATALOG, URDU_MODEL
     parser = argparse.ArgumentParser(description="Local dictation with one key and offline speech models.")
     parser.add_argument("--root", type=Path, default=app_directory(), help="Folder with settings and models")
     parser.add_argument("--download-model", action="store_true", help="Download verified runtime; setup only")
     parser.add_argument("--download-turbo", action="store_true", help="Download the pinned Whisper Turbo model during setup")
     parser.add_argument("--download-parakeet", action="store_true", help="Download the pinned Parakeet model during setup")
-    parser.add_argument("--download", choices=sorted(CATALOG), help="Download one pinned speech model")
+    parser.add_argument("--download", choices=sorted([*CATALOG, URDU_MODEL.id]), help="Download one pinned speech model")
     parser.add_argument("--download-gpu", action="store_true",
                         help="Download the fast GPU speech models this computer can run")
     parser.add_argument("--doctor", action="store_true", help="Check native engine and microphone devices")

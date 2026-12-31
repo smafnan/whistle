@@ -14,7 +14,8 @@ models do not belong in a commit.
    checks. Synthetic speech checks are available through `scripts/VerifySpeech.ps1`.
 4. Build with `scripts/Build.ps1`. Keep the complete one-folder output together.
    The build bundles three models: Cactus Whistle (17 MB), Cohere Transcribe 2 Nano
-   (0.53 GB) and Parakeet TDT 0.6B v3 (0.67 GB). CPU Whisper large-v3-turbo
+   (0.53 GB) and Parakeet TDT 0.6B v3 (0.67 GB), and the recognizer for Urdu (38 MB,
+   see `scripts/build_tinyasr.py`). CPU Whisper large-v3-turbo
    (1.62 GB) is not bundled; users download it and every other model on the
    Models tab of Settings. Cohere Transcribe 2 (2.35 GB) is not bundled either: a
    new copy fetches it by itself on its first start, on a PC that is sure to run
@@ -24,7 +25,7 @@ models do not belong in a commit.
 5. Run the packaged smoke and doctor (the smoke must start no download and write
    no `data/model-download.json`), then assemble the ZIP with
    `scripts/PackageRelease.ps1`. Packaging excludes mutable `data/` and every
-   model other than the three bundled ones (models added with
+   model other than the bundled ones (models added with
    `Build.ps1 -LocalModels` or downloaded into the build folder), and generates
    `SHA256SUMS.txt` alongside the ZIP.
 6. Read the ZIP size the script prints. A release file must stay under 2 GiB, the
@@ -65,8 +66,8 @@ The bundle must include the project MIT license, upstream dependency license
 resources, the model/runtime license, and the runtime manifest. For the bundled
 models it must also include `licenses/Cohere-Transcribe-Apache-2.0.txt`,
 `licenses/Cohere-Transcribe-NOTICE.txt` (from `models/COHERE-NOTICE.txt`) and
-`licenses/Parakeet-CC-BY-4.0-NOTICE.txt`. `scripts/collect_licenses.py` copies
-them during the build, and `scripts/PackageRelease.ps1` stops when one is missing.
+`licenses/Parakeet-CC-BY-4.0-NOTICE.txt`, and `licenses/TinyASR-Apache-2.0.txt` for Urdu.
+`scripts/collect_licenses.py` copies them during the build, and `scripts/PackageRelease.ps1` stops when one is missing.
 Verify all local native artifacts before assembly. Upstream revisions and SHA256
 pins are in `src/whistle/runtime.py`, `src/whistle/models.py`
 and `docs/runtime-findings.md`.

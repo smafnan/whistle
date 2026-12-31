@@ -71,11 +71,12 @@ try {
         }
         Copy-Item -LiteralPath (Join-Path $models $name) -Destination $destination -Force
     }
-    # Shipped in every build: the fast GPU model and the fast CPU model. Together with the app
+    # Shipped in every build: the fast GPU model, the fast CPU model and Urdu. Together with the app
     # they stay under the 2 GiB limit of a release file; the larger models are downloads.
     $bundled = [ordered]@{
         'cohere-transcribe-2.0-nano' = @('cohere-transcribe-2.0-nano-Q8_0.gguf', 'cohere_nano')
         'parakeet-tdt-0.6b-v3'       = @('encoder-model.int8.onnx', 'parakeet')
+        'tinyasr-urdu'               = @('models\hi-mr-ur.tzf.gz', 'urdu')
     }
     foreach ($folder in $bundled.Keys) {
         if (-not (Test-Path -LiteralPath (Join-Path $models "$folder\$($bundled[$folder][0])"))) {

@@ -4,6 +4,35 @@ The app is called Whistle; until 0.6.0 it was called Whistle Dictation. In the
 sections below, "the Whistle model", "the Whistle recognizer" and "Whistle
 weights" mean Cactus Whistle, the 17 MB speech model the app took its name from.
 
+## Urdu (0.11.0) — 31 December 2026
+
+**A companion, not a ninth model.** Of the bundled models none knows Urdu, and the ones that do
+(Whisper) are slow on a processor. `urdu.py` therefore runs beside the chosen model: the speech
+worker hangs a `Companion` on every recognizer it loads, and the first dictation of somebody who
+ticked Urdu loads it (0.4 s, about 100 MB). `models.URDU_MODEL` pins its three files; it is
+not in `CATALOG`, so it is never offered as the main model.
+
+**Which recognizer writes** (`engine._urdu`):
+
+| Languages ticked | What happens |
+| --- | --- |
+| No Urdu | Nothing of this is loaded |
+| Only Urdu | The Urdu recognizer writes |
+| Urdu and others | The first chunk with sound goes to the language detector (0.02 s). Is Urdu its first choice among all languages of the app, the Urdu recognizer writes the chunk. Is at least 30 % of the result in the Arabic script, the dictation is Urdu; else the chosen model writes it and is told only the other languages |
+| Any, with translation into English | The model that translates gets everything |
+
+Neither step is enough alone. The detector took 13 of 100 recordings of English with a South Asian
+accent for Urdu; the recognizer, given English, writes it in Latin letters, and that tells them
+apart. A threshold on the detector's certainty instead lost short Urdu dictations.
+
+**The engine** is a library of 1.3 MB without dependencies or network code, built from a pinned
+commit by `scripts/build_tinyasr.py` (it needs Rust) and put into `_internal/native` by the
+`.spec` file, which refuses to build without it. If its files are missing, a dictation says so;
+Urdu is never handed to a model that would write nonsense.
+
+**Drawing.** `kit.dictated` sets a row of Urdu from the right and keeps the order of rows that mix
+it with English. Departures writes it across blank flaps, because its letters join.
+
 ## macOS and Linux (0.10.0) — 31 December 2026
 
 **One set of rules, three drivers.** Everything that keeps dictation safe stays where it
@@ -640,7 +669,7 @@ window. Recognition runs locally after explicit setup downloads.
 The first release processes completed recordings. It supports configurable
 language, microphone, shortcut, personal dictionary, deterministic phrase
 replacements, and optional punctuation cleanup. Whistle supports English,
-German, French, Spanish, Italian, Dutch, and Polish; automatic detection is
+German, French, Spanish, Italian, Dutch, and Polish (Urdu since 0.11.0, see above); automatic detection is
 available. Translation and the separate meeting-caption product belong to a
 later application.
 

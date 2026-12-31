@@ -37,6 +37,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Parakeet download failed. Setup stopped; Run.cmd is not ready.' }
         & $pythonPath -m whistle --download-gpu
         if ($LASTEXITCODE -ne 0) { Write-Warning 'A GPU speech model could not be downloaded; the CPU models still work. Download it later in Settings > Models.' }
+        & $pythonPath -m whistle --download urdu
+        if ($LASTEXITCODE -ne 0) { Write-Warning 'The Urdu model could not be downloaded; the other languages work. Try again with: .venv\Scripts\python.exe -m whistle --download urdu' }
         & $pythonPath -m whistle --doctor
         if ($LASTEXITCODE -ne 0) { throw 'Model/runtime checks failed. Setup stopped; see the doctor output above.' }
     }

@@ -1,6 +1,6 @@
 # User guide
 
-This guide covers Whistle `v0.10.0`. For installation, start with the
+This guide covers Whistle `v0.11.0`. For installation, start with the
 [repository README](../README.md). This release is an experimental Windows tray
 application; test your microphone and intended text fields before relying on it
 for daily use.
@@ -221,6 +221,15 @@ again tells from the words which of your languages it was. The English-only
 Parakeet model ignores the choice, and Settings warns when it is chosen with
 another language ticked.
 
+**Urdu** has a small recognizer of its own that comes with Whistle, so it works with
+every speech model, and Settings → Models does not list it. With Urdu and other
+languages ticked, Whistle listens first whether a dictation is Urdu; everything else goes
+to your speech model. This is reliable from about three seconds of speech. A word or two can
+come out in the wrong language: tick only Urdu while you dictate short Urdu phrases. English
+words inside an Urdu sentence are fine. The personal dictionary's exact replacements
+apply to Urdu as well; near-miss correction works on Latin letters only. **Translate
+speech into English text** (Whisper small) also takes Urdu.
+
 ### The overlay
 
 The overlay is a small pill over your other windows. Each design has its own: a
@@ -397,8 +406,8 @@ start goes on from where it was.
 The two Cohere models run on the graphics processor and need one with a Vulkan
 driver; they have been tested on an Intel Arc GPU only. Their 14 languages are
 English, French, German, Italian, Spanish, Portuguese, Greek, Dutch, Polish,
-Chinese, Japanese, Korean, Vietnamese and Arabic, so they cover every language you
-can tick. Setup downloads Nano when it finds a GPU with a Vulkan driver, and the
+Chinese, Japanese, Korean, Vietnamese and Arabic, so with the Urdu recognizer beside them
+they cover every language you can tick. Setup downloads Nano when it finds a GPU with a Vulkan driver, and the
 Intel-GPU Whisper model when it finds an Intel GPU; an Intel Arc laptop gets both.
 Setup does not fetch the full Cohere Transcribe 2: the app fetches it on its first
 start where this PC is sure to run it, and it has a **Download** button otherwise.
@@ -507,7 +516,7 @@ starts.
 | --- | --- | --- | --- |
 | General | Your dictation key | `RightCtrl` | One key (press it after **Press a key…**) or a combination typed in |
 | General | What the key does | Hold, double-tap for hands-free | Or hold-or-tap, press-to-toggle, hold only |
-| General | Languages you dictate in | English | Tick one or several of English, German, French, Spanish, Italian, Dutch, Polish |
+| General | Languages you dictate in | English | Tick one or several of English, German, French, Spanish, Italian, Dutch, Polish, Urdu |
 | General | Speech model | Best installed for this PC | See *Choosing and downloading models* |
 | General | Translate into English | Off | Whisper small only |
 | General | Microphone, recording limit | Windows default, 300 s | Limit 10–900 seconds |

@@ -186,6 +186,12 @@ class NativeBoundaryTests(unittest.TestCase):
         )
         self.assertTrue(all(kind == win32.INPUT_KEYBOARD and vk == 0 for kind, vk, _, _ in events))
 
+    def test_urdu_is_typed_letter_by_letter_in_the_order_it_is_spoken(self):
+        text = "جی، ٹھیک ہے؟"
+        win32.insert_text(text, self.target)
+        typed = [scan for sent in self.api.sent for _, _, scan, flags in sent if flags == win32.KEYEVENTF_UNICODE]
+        self.assertEqual("".join(map(chr, typed)), text)
+
     def test_surrogate_pair_remains_in_one_bounded_chunk(self):
         chunks = list(win32._unicode_chunks("a😀b", max_units=2))
         self.assertEqual([len(chunk) for chunk in chunks], [2, 4, 2])

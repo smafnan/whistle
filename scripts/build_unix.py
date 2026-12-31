@@ -6,8 +6,9 @@
 macOS (Apple chip): Whistle-v<version>-macos-arm64.dmg
 Linux (x86_64):     whistle_<version>_amd64.deb and Whistle-v<version>-linux-x86_64.AppImage
 
-Needs the packages of requirements-unix.lock.txt and the three bundled models
-(`python -m whistle --download whistle`, `cohere_nano` and `parakeet`). For the AppImage,
+Needs the packages of requirements-unix.lock.txt, the bundled models
+(`python -m whistle --download whistle`, `cohere_nano`, `parakeet` and `urdu`) and the Urdu engine
+(`python scripts/build_tinyasr.py`). For the AppImage,
 APPIMAGETOOL names the appimagetool program. Windows has its own scripts, Build.ps1 and so on.
 """
 from __future__ import annotations
@@ -27,7 +28,7 @@ MAC = sys.platform == "darwin"
 VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 NAME, COMMAND = "Whistle", "whistle"
 COMMENT = "Dictate into any text field with one key"
-FOLDERS = ("cohere-transcribe-2.0-nano", "parakeet-tdt-0.6b-v3")
+FOLDERS = ("cohere-transcribe-2.0-nano", "parakeet-tdt-0.6b-v3", "tinyasr-urdu")
 sys.path.insert(0, str(ROOT / "src"))
 
 
@@ -58,7 +59,7 @@ def add_models(target: Path) -> None:
     from whistle import models
     from whistle.runtime import LIBRARY
 
-    for model in ("whistle", "cohere_nano", "parakeet"):
+    for model in ("whistle", "cohere_nano", "parakeet", "urdu"):
         models.verify(ROOT, model)
     target.mkdir(parents=True)
     for name in (LIBRARY, "whistle.cact", "manifest.json"):

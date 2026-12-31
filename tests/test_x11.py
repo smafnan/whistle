@@ -101,6 +101,7 @@ def names(heard) -> list[str]:
     "Größe, Übung, süß, Straße: für 5 € „zitiert“ – ja…",
     "Zażółć gęślą jaźń, français, ¿señor?",
     "Smile 😀 now",
+    "میں کل دفتر آؤں گا، ٹھیک ہے؟ جی ہاں۔",
     "x" * 400 + " end",
 ])
 def test_text_arrives_unchanged(editor, text):

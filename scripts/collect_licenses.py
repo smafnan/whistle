@@ -64,6 +64,9 @@ def main():
     shutil.copyfile(license_path, destination / "Cohere-Transcribe-Apache-2.0.txt")
     shutil.copyfile(root / "models" / "COHERE-NOTICE.txt",
                     destination / "Cohere-Transcribe-NOTICE.txt")
+    # The Urdu engine and its models; scripts/build_tinyasr.py puts the text beside the library.
+    shutil.copyfile(root / "build" / "native" / "TinyASR-Apache-2.0.txt",
+                    destination / "TinyASR-Apache-2.0.txt")
 
 
 if __name__ == "__main__":

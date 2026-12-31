@@ -892,7 +892,8 @@ class ChromeScene(Scene):
         kit.text(painter, plan.last_x, top + 16, "Last dictation", kit.font(kit.UI, 13, 600), FAINT)
         said = kit.font(kit.UI, 16)
         for index, row in enumerate(plan.last):
-            kit.text(painter, plan.last_x, top + 46 + index * 24, row, said, INK if facts.last else MUTED)
+            kit.dictated(painter, plan.last_x, plan.last_w, top + 46 + index * 24, row, facts.last, said,
+                         INK if facts.last else MUTED)
         if facts.last and facts.last_words:
             count = f"{facts.last_words:,} word{'' if facts.last_words == 1 else 's'}"
             kit.text(painter, plan.last_x, top + 160, count, kit.font(kit.UI, 12.5), FAINT)

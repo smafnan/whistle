@@ -13,10 +13,34 @@ import numpy as np
 
 from .audio import MAX_CAPTURE_SAMPLES, CapturedAudio, is_silent, split_audio, to_16khz
 from .config import Settings
-from .language import choose_language
+from .language import URDU, choose_language, right_to_left, spoken_languages, without_urdu
 from .text import format_transcript
 
 MAX_AUDIO_BYTES = MAX_CAPTURE_SAMPLES * np.dtype(np.float32).itemsize
+
+
+def _translates(model, settings: Settings) -> bool:
+    return settings.translate_to_english and getattr(model, "supports_translation", False)
+
+
+def _urdu(model, chunks: list[np.ndarray], settings: Settings) -> tuple[object, dict[int, dict]] | None:
+    """The recognizer for Urdu and what it already wrote (by chunk) when this dictation is Urdu,
+    else None: it is for the chosen model.
+
+    With other languages ticked as well, the first chunk with sound decides, in two steps. The
+    language detector alone took 13 of 100 recordings of English with a South Asian accent for
+    Urdu; the letters in which the recognizer then writes tell those apart."""
+    spoken = spoken_languages(settings)
+    if URDU not in spoken or _translates(model, settings):
+        return None  # a model that translates to English understands Urdu itself
+    urdu = model.urdu()
+    if spoken == [URDU]:
+        return urdu, {}
+    first = next((index for index, chunk in enumerate(chunks) if not is_silent(chunk)), None)
+    if first is None or not urdu.heard_urdu(chunks[first]):
+        return None
+    result = urdu.transcribe(chunks[first])
+    return (urdu, {first: result}) if right_to_left(result["text"]) else None
 
 
 def recognize_detailed(model, samples: np.ndarray, settings: Settings,
@@ -28,13 +52,21 @@ def recognize_detailed(model, samples: np.ndarray, settings: Settings,
     chunks = split_audio(samples)
     texts = []
     language = None
+    known: dict[int, dict] = {}
+    if urdu := _urdu(model, chunks, settings):
+        model, known = urdu
+    elif URDU in spoken_languages(settings) and not _translates(model, settings):
+        settings = without_urdu(settings)
     for index, chunk in enumerate(chunks, 1):
-        if not is_silent(chunk):
+        if index - 1 in known:
+            texts.append(known[index - 1]["text"].strip())
+            language = URDU
+        elif not is_silent(chunk):
             options = {"language": settings.language, "keywords": settings.keywords}
             if settings.language is None and getattr(model, "accepts_candidates", False):
                 # Keep automatic detection inside the languages this user actually speaks.
                 options["candidates"] = list(settings.spoken_languages)
-            if settings.translate_to_english and getattr(model, "supports_translation", False):
+            if _translates(model, settings):
                 options["task"] = "translate"
                 # The language names the *spoken* language. "English" (the default) would
                 # tell Whisper the speech is already English, so detect it instead.
@@ -65,8 +97,13 @@ def transcribe_recording(model, captured: CapturedAudio, settings: Settings,
     raw = result["text"]
     # One language per dictation: the fixed one, else the recognizer's own detection when it
     # is a language this user speaks, else a decision from the text (Parakeet reports none).
-    language = (choose_language(result["language"], raw, list(settings.spoken_languages), settings.language)
-                if raw else result["language"])
+    if raw and _translates(model, settings):
+        language = "en"
+    elif raw and result["language"] != URDU:
+        others = without_urdu(settings)  # a text by the chosen model is never taken for Urdu
+        language = choose_language(result["language"], raw, list(others.spoken_languages), others.language)
+    else:
+        language = result["language"]
     return {"text": format_transcript(raw, settings, language) if raw else "",
             "raw_text": raw, "language": language,
             "seconds": time.perf_counter() - started, "chunks": result["chunks"]}
@@ -75,8 +112,11 @@ def transcribe_recording(model, captured: CapturedAudio, settings: Settings,
 def load_recognizer(directory: Path, recognizer: str):
     """Load the selected offline recognizer; call only in the worker or a diagnostic."""
     from . import models
+    from .urdu import Companion
 
-    return models.load(directory, recognizer)
+    model = models.load(directory, recognizer)
+    model.urdu = Companion(directory)  # loaded by the first dictation of somebody who ticked Urdu
+    return model
 
 
 def worker_main(root: str, requests, responses, recognizer: str = "whistle") -> None:
