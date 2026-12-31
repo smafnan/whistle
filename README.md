@@ -21,6 +21,10 @@ Download the release for your system from the **Releases** page of this reposito
 · [User guide](docs/USER_GUIDE.md)
 · [Report a problem](docs/TROUBLESHOOTING.md#report-a-problem)
 
+[![Whistle in 22 seconds: hold Right Ctrl, speak, and the words are typed, in English, German and Urdu](docs/launch-video.webp)](docs/launch-video.mp4)
+
+**[Watch the video with sound](docs/launch-video.mp4)** (22 seconds; the chat and the figures in it are examples)
+
 ![Whistle in the Pipes design while it listens: a field of open pipes rises in rings and glows](docs/design-pipes-live.png)
 
 Five designs come with the app. A new copy starts in **Pipes**, shown above while it
