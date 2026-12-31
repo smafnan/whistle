@@ -14,6 +14,7 @@ import pytest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from whistle import app as app_module  # noqa: E402
+from whistle import desktop  # noqa: E402
 from whistle.audio import CapturedAudio  # noqa: E402
 from whistle.config import Settings  # noqa: E402
 from whistle.session import State  # noqa: E402
@@ -2039,6 +2040,7 @@ def test_mute_is_off_by_default(harness, speakers):
     assert speakers.calls == []
 
 
+@pytest.mark.skipif(not desktop.WINDOWS, reason="macOS and Linux: test_desktop.py")
 def test_start_with_windows_is_applied_from_settings(harness, monkeypatch):
     calls = []
     monkeypatch.setattr(app_module.system, "autostart_enabled", lambda root: False)
@@ -2077,7 +2079,7 @@ def test_a_start_menu_entry_that_cannot_be_written_is_reported_and_settings_stil
                              in_start_menu=True)
     monkeypatch.setattr(app_module, "SettingsDialog", lambda *args, **kwargs: dialog)
     controller.edit_settings()
-    assert warnings == [("Start menu", "Could not change it: access denied")]
+    assert warnings == [("Start menu" if desktop.WINDOWS else "Applications menu", "Could not change it: access denied")]
     assert controller.settings.trailing_space is False
 
 
@@ -2505,7 +2507,7 @@ def test_choosing_a_design_changes_the_window_the_pill_and_the_tray_and_is_remem
     window.set_onboarding(False)  # a new copy opens with the first-run guide; this is the everyday page
     assert controller.design.id == "sand" and window.scene is None
     assert [action.text().partition("\t")[0] for action in controller.design_menu.actions()] == \
-        [d.label for d in designs.every()] + ["", "Match Windows", "Light", "Dark"]
+        [d.label for d in designs.every()] + ["", desktop.MATCH, "Light", "Dark"]
     said = window.status.text()
     for name in ("pipes", "chrome", "departures", "terminal"):
         controller.choose_design(name)
@@ -2986,7 +2988,7 @@ def test_quick_check_reports_engine_and_key(harness):
         dialog.key_event("down")
         assert dialog.results["key"][0] == "run"
         dialog.key_event("up", 0.31)
-        assert dialog.results["key"] == ("ok", "Windows delivered the press and the release (held 0.31 s).")
+        assert dialog.results["key"] == ("ok", f"{desktop.NAME} delivered the press and the release (held 0.31 s).")
         report = dialog.report()
         assert "key: ok" in report and "RightCtrl" in report and "engine: warn" in report
     finally:
@@ -3047,7 +3049,7 @@ def test_quick_check_types_and_pastes_into_its_own_box_and_checks_the_clipboard(
 
 
 @pytest.mark.parametrize("typing_works, pasting_works, state, advice", [
-    (True, False, "warn", "Use typing"), (False, True, "warn", "Use pasting"), (False, False, "fail", "blocked")])
+    (True, False, "warn", "Use typing"), (False, True, "warn", "Use pasting"), (False, False, "fail", desktop.BLOCKED)])
 def test_quick_check_says_which_way_of_writing_works(harness, typing_works, pasting_works, state, advice):
     box = {}
 

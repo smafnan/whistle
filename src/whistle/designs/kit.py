@@ -1,6 +1,7 @@
 """Small painting helpers the designs share: fonts by pixel size, text on a baseline, wrapping."""
 from __future__ import annotations
 
+import sys
 from functools import lru_cache
 from pathlib import Path
 
@@ -22,6 +23,14 @@ def load_figtree() -> bool:
         return False
     return FIGTREE in QFontDatabase.families() or (
         FIGTREE_FILE.is_file() and QFontDatabase.addApplicationFont(str(FIGTREE_FILE)) >= 0)
+
+
+def stand_in() -> None:
+    """The designs ask for faces that come with Windows. Elsewhere Figtree takes their place, so that
+    a page looks the same on every computer instead of depending on what happens to be installed."""
+    if sys.platform != "win32" and load_figtree():
+        for family in ("Segoe UI", UI, DISPLAY, BLACK, DIN):
+            QFont.insertSubstitution(family, FIGTREE)
 
 
 @lru_cache(maxsize=256)

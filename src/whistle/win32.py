@@ -359,6 +359,22 @@ class _Win32API:
         self.kernel32.CloseHandle(handle)
 
 
+def _system_api():
+    """The answers of this system to the questions below: Windows itself, X11 or macOS."""
+    if sys.platform == "darwin":
+        from .mac import MacAPI
+
+        return MacAPI()
+    if sys.platform.startswith("linux"):
+        from .desktop import wayland
+        from .x11 import X11API
+
+        if wayland():
+            raise NativeError("On a Wayland desktop no app may listen for a key or type into another app.")
+        return X11API()
+    return _Win32API()
+
+
 _api: _Win32API | None = None
 _api_lock = threading.Lock()
 
@@ -367,7 +383,7 @@ def _get_api() -> _Win32API:
     global _api
     with _api_lock:
         if _api is None:
-            _api = _Win32API()
+            _api = _system_api()
         return _api
 
 
@@ -477,7 +493,8 @@ def _wait_for_modifiers(target: FocusTarget, timeout: float) -> None:
     while api.modifiers_down():
         ensure_target(target)
         if time.monotonic() >= deadline:
-            raise NativeError("Release Ctrl, Alt, Shift, and the Windows key before inserting text.")
+            raise NativeError("Release Ctrl, Alt, Shift, and the Windows key before inserting text." if sys.platform == "win32"
+                              else "Release the modifier keys before inserting text.")
         time.sleep(min(0.01, max(0.0, deadline - time.monotonic())))
 
 
@@ -651,7 +668,7 @@ class SingleInstance:
         handle, exists = api.create_mutex(self.name)
         if exists:
             api.close_handle(handle)
-            raise NativeError("Whistle is already running in this Windows session.")
+            raise NativeError("Whistle is already running.")
         self._handle = handle
         return self
 

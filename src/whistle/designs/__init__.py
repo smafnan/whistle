@@ -15,7 +15,7 @@ from .base import Design, Facts, NavLook, PillFacts, PillLook, Scene
 __all__ = ["DEFAULT", "ORDER", "Design", "Facts", "NavLook", "PillFacts", "PillLook", "Scene", "active", "every",
            "get", "use"]
 
-ORDER = ("pipes", "chrome", "departures", "terminal", "sand")  # as the menu lists them
+ORDER = ("pipes", "sand", "departures", "chrome", "terminal")  # as the menu lists them
 DEFAULT = "pipes"  # what a new copy wears; the others are chosen by hand
 
 _loaded: dict[str, Design] = {}

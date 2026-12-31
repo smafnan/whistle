@@ -1,6 +1,6 @@
 # Whistle
 
-Local speech-to-text for Windows with one key. Click a textbox, hold **Right Ctrl**,
+Local speech-to-text with one key, for Windows, macOS and Linux. Click a textbox, hold **Right Ctrl**,
 speak, and let go: the words are written where the cursor is. Double-tap the key to
 dictate hands-free, sentence by sentence. Tick the languages you speak (for example
 English and German) and each dictation is written in the language you used, with
@@ -15,9 +15,9 @@ Whisper large-v3-turbo runs on an Intel GPU or on the CPU, and Parakeet (several
 times faster on a CPU), Whisper small (which can translate) and the compact Cactus
 Whistle model are available in Settings.
 
-**Version 0.9.0 · Experimental · Windows AMD64**
+**Version 0.10.0 · Experimental · Windows x64 · macOS on Apple chips (preview) · Linux x86_64 (preview)**
 
-Download the Windows release from the **Releases** page of this repository
+Download the release for your system from the **Releases** page of this repository
 · [User guide](docs/USER_GUIDE.md)
 · [Report a problem](docs/TROUBLESHOOTING.md#report-a-problem)
 
@@ -29,9 +29,9 @@ and to the other four:
 
 ![Pipes in light: the page at rest, with the key and the last dictation](docs/design-pipes-light.png)
 
-| Chrome | Departures | Terminal | Sand |
+| Sand | Departures | Chrome | Terminal |
 | --- | --- | --- | --- |
-| ![Chrome: one word in polished chrome](docs/design-chrome.png) | ![Departures: a split-flap board](docs/design-departures.png) | ![Terminal: an airport sign in emerald](docs/design-terminal.png) | ![Sand: gold sand on a night plate](docs/design-sand.png) |
+| ![Sand: gold sand on a night plate](docs/design-sand.png) | ![Departures: a split-flap board](docs/design-departures.png) | ![Chrome: one word in polished chrome](docs/design-chrome.png) | ![Terminal: an airport sign in emerald](docs/design-terminal.png) |
 
 ## What it does
 
@@ -50,9 +50,9 @@ and to the other four:
 - Five designs, each with its own window, pill, tray icon and mark: **Pipes** (your
   voice raises a field of open pipes in rings, and they glow where it sounds; light
   or dark), in which a new copy starts, **Sand** (gold sand on a night plate,
-  arranged by your voice; light or dark), **Chrome** (one word in polished chrome says what the app is doing),
-  **Departures** (a split-flap board that turns your words over letter by letter)
-  and **Terminal** (an airport sign in emerald). A first-run guide; local
+  arranged by your voice; light or dark), **Departures** (a split-flap board that
+  turns your words over letter by letter), **Chrome** (one word in polished chrome
+  says what the app is doing) and **Terminal** (an airport sign in emerald). A first-run guide; local
   statistics (numbers only).
 - Measured speed and accuracy of every engine: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 - Personal dictionary with near-miss correction, filler-word removal, exact
@@ -136,6 +136,20 @@ the portable build is signed. The release includes `SHA256SUMS.txt` for the ZIP 
 a `.sha256` file for the Setup program; use `Get-FileHash -Algorithm SHA256` to
 compare your download with its recorded hash. See the
 [portable instructions](docs/PORTABLE.md) for the folder layout.
+
+### Mac (preview)
+
+For a Mac with an Apple chip and macOS 14 or newer: open the `.dmg` file, drag Whistle
+onto Applications and follow [Whistle on a Mac](docs/MAC.md). The app is not signed by a
+registered developer, so macOS asks you to allow it once. The key is the **right Command**
+key, and Whistle needs the Accessibility permission to notice it and to write for you.
+
+### Linux (preview)
+
+For 64-bit Intel and AMD computers: install the `.deb` file on Ubuntu, Debian or Mint, or
+run the `.AppImage` file on other systems. With X11 everything works as on Windows. Wayland
+lets no app listen for a key or type into another one: there you start a dictation with a
+shortcut of your desktop and paste the text yourself. See [Whistle on Linux](docs/LINUX.md).
 
 ### Run from source
 
@@ -241,7 +255,10 @@ before copying after partial delivery.
 
 The initial build passed **156 automated tests and 19 subtests**, native model
 diagnostics, synthetic speech recognition, and source/portable startup checks.
-Version 0.9.0 passes **786 automated tests and 19 subtests** from source. A
+Version 0.10.0 passes its automated tests from source on each system: **795 on
+Windows, 808 on Linux and 753 on a Mac**, each with 19 subtests; tests about another
+system's keys are left out. The Mac and Linux files were installed on fresh test
+computers, where they started and transcribed a recorded clip. A
 packaged copy of version 0.8.1 passed the doctor and the offscreen start test in
 each of the four designs, downloaded Cohere Transcribe 2 with its own downloader
 and loaded it. The release ZIP of version 0.6.0 was unpacked into an

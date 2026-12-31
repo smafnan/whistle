@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen
 
-from .. import motion, theme
+from .. import desktop, motion, theme
 from . import base, kit, marks
 from .base import Design, Facts, NavLook, PillFacts, PillLook, Scene
 
@@ -62,8 +62,6 @@ _WAYS = {  # what the key does in each shortcut mode: (on the plate, in bold, in
     "toggle": (("×1", "Press again", "finishes"), ("Esc", "Escape", "cancels")),
     "push_to_talk": (("up", "Let go", "written where the cursor is"), ("Esc", "Escape", "cancels")),
 }
-CLOSING = ("Closing this window keeps dictation in the tray. Use the tray menu to quit.",
-           "Closing this window keeps dictation in the tray.")
 
 
 def _margin(width: float) -> float:
@@ -193,7 +191,7 @@ def _foot(painter: QPainter, foot: QRectF, left: float, right: float, facts: Fac
     face = kit.font(T, 14, 400)
     x += kit.text(painter, x, middle + 5, kit.elide(facts.privacy, face, right - x), face, INK)
     face = kit.font(T, 13, 400)
-    for words in CLOSING:
+    for words in desktop.closing():
         if kit.advance(words, face) <= right - x - 32:
             kit.text(painter, right, middle + 5, words, face, NIGHT_SOFT, "r")
             break

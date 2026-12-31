@@ -63,7 +63,7 @@ def test_autostart_adds_and_removes_one_current_user_run_value():
     assert not system.autostart_enabled(here, registry)
     system.set_autostart(True, system.autostart_command(here), registry)
     assert system.autostart_enabled(here, registry)
-    assert registry.values == {"Whistle": '"C:\\App\\Run.cmd" -Hidden'}
+    assert registry.values == {"Whistle": f'"{here / "Run.cmd"}" -Hidden'}
     system.set_autostart(False, "", registry)
     system.set_autostart(False, "", registry)  # already off: no error
     assert registry.values == {} and not system.autostart_enabled(here, registry)

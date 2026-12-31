@@ -1,6 +1,6 @@
 # Development guide
 
-Whistle is a Python/Qt Windows application with one speech worker
+Whistle is a Python/Qt application for Windows, macOS and Linux with one speech worker
 process, which loads the selected model, and small native Win32 adapters. Read the
 [architecture](ARCHITECTURE.md) for design decisions and the
 [runtime findings](runtime-findings.md) for the speech API and artifact contract.
@@ -44,13 +44,16 @@ local pinned `models/` layout; use setup or the explicit download command.
 | `src/whistle/motion.py` | The frame clock and the springs every animation uses; switches motion off for tests and for Windows' reduced-motion setting |
 | `src/whistle/plate.py` | The plate of sand that fills the window: grain simulation, clearings for what stands on it, shapes the sand is asked to draw, and its widget |
 | `src/whistle/brand.py` | The mark of the Sand design (a W that is a standing wave, and a full stop): geometry, the three cuts by size, the icon |
-| `src/whistle/designs/` | The five designs. `base.py` says what a design is; `pipes.py` (with its field in `pipework.py`), `chrome.py`, `departures.py`, `terminal.py` and `sand.py` are the designs; `kit.py`, `marks.py` and `metal.py` hold what they share |
+| `src/whistle/designs/` | The five designs. `base.py` says what a design is; `pipes.py` (with its field in `pipework.py`), `sand.py`, `departures.py`, `chrome.py` and `terminal.py` are the designs; `kit.py`, `marks.py` and `metal.py` hold what they share |
 | `src/whistle/widgets.py` | Self-painted controls: buttons, checkboxes, the string that is the navigation and the tabs, key cap, counting numbers, history rows, page fade, title-bar tint |
 | `src/whistle/session.py` | State transitions, request identity, and stale-result rejection |
 | `src/whistle/audio.py` | Bounded microphone capture, resampling, silence handling, and segmentation |
 | `src/whistle/engine.py` | Single worker process, shared audio transport, deadlines, and cleanup |
 | `src/whistle/win32.py` | Key-combination shortcut, destination capture, caret position, Unicode input, and single-instance guard |
 | `src/whistle/keyhook.py` | Single-key shortcut (hold, double-tap, tap) through a low-level keyboard hook |
+| `src/whistle/desktop.py` | What is worded or done differently on Windows, macOS and Linux, in one place |
+| `src/whistle/x11.py`, `src/whistle/mac.py` | The key and typing drivers for Linux (X11) and macOS; `win32.py` and `keyhook.py` keep the rules and use them |
+| `src/whistle/unix.py`, `pasteboard.py`, `onecopy.py` | For macOS and Linux: start at sign-in, menu entry, sound, muting; the clipboard for pasting; the one-copy guard |
 | `src/whistle/language.py` | Spoken-language choice per recording and the matching style prompt |
 | `src/whistle/ovwhisper.py` | Whisper large-v3-turbo on an Intel GPU through OpenVINO GenAI |
 | `src/whistle/transcribecpp.py` | GGUF models (Cohere Transcribe 2 and its Nano) through transcribe.cpp on any GPU with a Vulkan driver; voice filter before decoding |
@@ -306,6 +309,25 @@ in addition to source tests. For a release, also run the target-application and
 live-microphone checks appropriate to the release claims. The initial packaged
 doctor and offscreen smoke results are documented in [VALIDATION.md](VALIDATION.md);
 they do not establish the outstanding desktop acceptance rows.
+
+## Build for macOS and Linux
+
+Build on the system the files are for: a Mac with an Apple chip, or Ubuntu 22.04 for Linux
+files that also run on newer systems.
+
+```sh
+python3.12 -m venv .venv && . .venv/bin/activate
+pip install -r requirements-unix.lock.txt
+export PYTHONPATH=src
+for model in whistle cohere_nano parakeet; do python -m whistle --download $model; done
+python scripts/build_unix.py
+```
+
+Linux also needs `libportaudio2`, `zstd`, `desktop-file-utils` and the `appimagetool` program,
+whose path goes into `APPIMAGETOOL`. The files are written to `releases/`, each with a
+`.sha256` file. `tests/test_x11.py` tries the keys, typing and pasting against a real X server
+(`xvfb-run` with `openbox` and `xdotool` is enough), and `tests/test_mac.py` does so on a Mac
+whose terminal has the Accessibility permission; both skip themselves everywhere else.
 
 ## Preserve the implementation boundaries
 

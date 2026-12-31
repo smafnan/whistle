@@ -2,7 +2,7 @@
 
 One picture of the home page for each design: docs/design-<name>.png. The design a new copy
 starts in is also written as docs/app-preview.png, and Pipes also in light and while it listens. Name designs to render only those:
-    $env:PYTHONPATH = "src"; .venv\\Scripts\\python.exe scripts\\preview.py [pipes chrome departures terminal sand]
+    $env:PYTHONPATH = "src"; .venv\\Scripts\\python.exe scripts\\preview.py [pipes sand departures chrome terminal]
 """
 import math
 import os

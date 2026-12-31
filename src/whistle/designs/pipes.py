@@ -20,7 +20,7 @@ import numpy as np
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen, QPixmap
 
-from .. import motion, theme
+from .. import desktop, motion, theme
 from . import base, kit, pipework
 from .base import Design, Facts, NavLook, PillFacts, PillLook, Scene
 
@@ -40,8 +40,6 @@ MARGIN, COLUMN = 36, 1160   # what stays free beside the words, and how wide the
 SPEED = 250.0               # how fast a wave runs outwards, in pixels a second
 STEPS = 60                  # samples of the voice kept for each second
 TALL = 66.0                 # the highest a pipe rises
-CLOSING = ("Closing this window keeps dictation in the tray. Use the tray menu to quit.",
-           "Closing this window keeps dictation in the tray.")
 HEADS = {"loading": "Getting ready", "listening": "Listening", "handsfree": "Hands-free", "working": "Writing",
          "problem": "That did not work"}
 
@@ -445,7 +443,7 @@ def foot(painter: QPainter, left: float, right: float, middle: float, facts: Fac
     x += kit.text(painter, x, middle + 4, facts.privacy_title, kit.font(T, 13, 600), colour) + 9
     face = kit.font(T, 13, 400)
     x += kit.text(painter, x, middle + 4, kit.elide(facts.privacy, face, right - x), face, p.muted)
-    for words in CLOSING:
+    for words in desktop.closing():
         if kit.advance(words, face) <= right - x - 32:
             kit.text(painter, right, middle + 4, words, face, p.faint, "r")
             break

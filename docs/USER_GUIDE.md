@@ -1,6 +1,6 @@
 # User guide
 
-This guide covers Whistle `v0.9.0`. For installation, start with the
+This guide covers Whistle `v0.10.0`. For installation, start with the
 [repository README](../README.md). This release is an experimental Windows tray
 application; test your microphone and intended text fields before relying on it
 for daily use.
@@ -39,8 +39,8 @@ each of them.
 | --- | --- |
 | **Pipes** | A page of open pipes, light or dark. They rise with your voice in rings and glow where it sounds; see below. A new copy starts in this design; an updated copy keeps the one it had |
 | **Sand** | Gold sand on a night plate, arranged by your voice, dark or light; see below |
-| **Chrome** | One word in polished chrome on a pale floor says what the app is doing: *speak.*, *listening*, *writing*, *written.* The pointer turns the light on the metal, and the floor glows red while the microphone is on |
 | **Departures** | A split-flap board. Your key, the state and your last dictation are set in flaps that turn over letter by letter; a lamp says *Your key*, *On air*, *One moment*, *Done* or *Attention* |
+| **Chrome** | One word in polished chrome on a pale floor says what the app is doing: *speak.*, *listening*, *writing*, *written.* The pointer turns the light on the metal, and the floor glows red while the microphone is on |
 | **Terminal** | An airport sign in emerald with white pictograms: your key in very large letters, a plate for each state and small signs for what the key does |
 
 To change the design, click **Design** in the navigation and pick one (the list
@@ -53,7 +53,7 @@ Pipes and Sand have a light and a dark page. **Light**, **Dark** and **Match
 Windows** stand under the designs in the same list, and in **Settings → Output →
 Appearance**. A new copy matches Windows and follows it when it changes.
 
-In Pipes, Chrome, Departures and Terminal the last dictation on the home page is part of
+In Pipes, Departures, Chrome and Terminal the last dictation on the home page is part of
 the picture and cannot be selected there; **History** has the text to select and
 copy. If you turn off **Animation effects** in Windows, every design shows its
 states without animation.
@@ -439,7 +439,7 @@ Double-click the tray icon to open the app. Right-click it to access its menu.
 | **Copy last transcript** / **Copy transcript** | Replace the clipboard with the selected transcript |
 | **Clear transcript** / **Clear all** | Remove all history entries |
 | **Settings** | Change settings while the app is not recording or processing |
-| **Design** | Choose Pipes, Chrome, Departures, Terminal or Sand, and light or dark; see *Designs* |
+| **Design** | Choose Pipes, Sand, Departures, Chrome or Terminal, and light or dark; see *Designs* |
 | **Retry engine** | Start a fresh recognition worker after an engine error |
 | **Quit** | Stop the microphone, unregister shortcuts, restore the clipboard and speakers, and close |
 
@@ -491,7 +491,7 @@ A second launch controls the running copy instead of opening another one:
 | `Whistle.exe --cancel` | Cancel the current dictation |
 | `Whistle.exe` | Show the running app's window |
 
-`Whistle.exe --design chrome` (or `pipes`, `departures`, `terminal`, `sand`) starts the app
+`Whistle.exe --design chrome` (or `pipes`, `sand`, `departures`, `terminal`) starts the app
 in that design; it has no effect on a copy that is already running.
 
 In a source installation use `.\.venv\Scripts\python.exe -m whistle`
@@ -524,7 +524,7 @@ starts.
 | Output | After inserting | Off | Or Enter / Ctrl+Enter |
 | Output | Sound, volume | Off, Chime, 60 | Chime, Pop, Soft, or your own `data/sounds/custom-start.wav` and `custom-stop.wav` (16-bit PCM) |
 | Output | Recording overlay | Bottom | Bottom, top, beside the text cursor, or hidden |
-| Output | Design | Pipes | Or Chrome, Departures, Terminal, Sand; see *Designs* |
+| Output | Design | Pipes | Or Sand, Departures, Chrome, Terminal; see *Designs* |
 | Output | Appearance | Match Windows | Shown for Pipes and Sand: or always light, or always dark. The overlay of Pipes follows it; the overlay of Sand is dark in every theme |
 | AI | AI clean-up and its options | Off | See *AI clean-up* |
 | Models | Downloads, **Use this model** | — | See *Choosing and downloading models* |

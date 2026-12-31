@@ -5,7 +5,7 @@
     Whistle --cancel      cancel the current dictation
     Whistle               (second launch) show the running app's window
 
-The running app listens on a local socket that only the current Windows user can
+The running app listens on a local socket that only the current user can
 open (QLocalServer.UserAccessOption) and accepts only these fixed words. Asked for
 its "version" it answers with it; a copy from before 0.7 hangs up without a word,
 which is how a second launch tells that the copy with the old name is still running.
@@ -19,10 +19,14 @@ from __future__ import annotations
 import getpass
 import hashlib
 import logging
+import os
+import socket
+import sys
+import tempfile
 import time
 from typing import Callable
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QDir, QObject
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
 VERBS = {"toggle", "toggle-ai", "cancel", "show"}
@@ -31,7 +35,28 @@ _LOG = logging.getLogger("whistle")
 
 def server_name() -> str:
     user = hashlib.sha256(getpass.getuser().encode("utf-8")).hexdigest()[:16]
-    return f"WhistleDictation.Control.{user}"
+    name = f"WhistleDictation.Control.{user}"
+    if sys.platform == "win32":
+        return name
+    return os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), name)
+
+
+def _open(name: str | None, mode: str):
+    """A plain connection to the running copy: a named pipe on Windows, a local socket elsewhere."""
+    path = name or server_name()
+    if sys.platform == "win32":
+        return open("\\\\.\\pipe\\" + path, mode, buffering=0)
+    if not os.path.isabs(path):
+        path = os.path.join(QDir.tempPath(), path)  # where QLocalServer puts a bare name
+    connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        connection.settimeout(5)
+        connection.connect(path)
+        return connection.makefile("rwb", buffering=0)
+    except ConnectionRefusedError as exc:  # a copy that crashed left its socket behind
+        raise FileNotFoundError(path) from exc
+    finally:
+        connection.close()  # makefile() keeps the connection open
 
 
 class ControlServer(QObject):
@@ -75,11 +100,10 @@ def send_command(verb: str, name: str | None = None, timeout_ms: int = 1500) -> 
     # QLocalServer listens on \\.\pipe\<name>. A plain synchronous pipe write is used
     # here because QLocalSocket only completes writes inside an event loop, which a
     # short-lived command-line launch never runs.
-    path = "\\\\.\\pipe\\" + (name or server_name())
     deadline = time.monotonic() + timeout_ms / 1000
     while True:
         try:
-            with open(path, "wb", buffering=0) as pipe:
+            with _open(name, "wb") as pipe:
                 pipe.write(verb.encode("ascii") + b"\n")
             return True
         except FileNotFoundError:
@@ -95,12 +119,11 @@ def running_version(name: str | None = None, timeout_ms: int = 1500) -> str | No
     None when no copy answers in time."""
     import threading
 
-    path = "\\\\.\\pipe\\" + (name or server_name())
     answer: list[str] = []
 
     def ask() -> None:
         try:
-            with open(path, "r+b", buffering=0) as pipe:
+            with _open(name, "r+b") as pipe:
                 pipe.write(b"version\n")
                 try:
                     answer.append(pipe.read(32).decode("ascii", errors="ignore").strip())

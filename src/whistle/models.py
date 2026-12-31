@@ -12,12 +12,13 @@ import multiprocessing
 import multiprocessing.connection
 import os
 import shutil
+import sys
 import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from .runtime import configure_environment, sha256, verify_runtime
+from .runtime import LIBRARY, configure_environment, sha256, verify_runtime
 
 
 @dataclass(frozen=True)
@@ -109,7 +110,7 @@ CATALOG: dict[str, ModelSpec] = {spec.id: spec for spec in (
         "parakeet", "Parakeet TDT 0.6B v3", "onnx", "parakeet-tdt-0.6b-v3",
         "Fastest accurate choice on a CPU; detects the language itself.",
         "25 European languages", "CC BY 4.0", "istupakov/parakeet-tdt-0.6b-v3-onnx",
-        "8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce", (
+        "96a516af41686ac16739edcdf3f3292d8cab5789", (
             ModelFile("config.json", "666903c76b9798caf2c210afd4f6cd60b08a8dbf9800ec8d7a3bc0d2148ac466", 97),
             ModelFile("vocab.txt", "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d", 93939),
             ModelFile("nemo128.onnx", "a9fde1486ebfcc08f328d75ad4610c67835fea58c73ba57e3209a6f6cf019e9f", 139764),
@@ -120,7 +121,7 @@ CATALOG: dict[str, ModelSpec] = {spec.id: spec for spec in (
         "parakeet_en", "Parakeet TDT 0.6B v2 (English)", "onnx", "parakeet-tdt-0.6b-v2",
         "English-only Parakeet; as fast as v3.",
         "English", "CC BY 4.0", "istupakov/parakeet-tdt-0.6b-v2-onnx",
-        "0bbb45a3365852604aef28b538a8f066f4ccaa85", (
+        "adf8a747f5575a5305f17542fba5c695b2adea18", (
             ModelFile("config.json", "666903c76b9798caf2c210afd4f6cd60b08a8dbf9800ec8d7a3bc0d2148ac466", 97),
             ModelFile("vocab.txt", "ec182b70dd42113aff6c5372c75cac58c952443eb22322f57bbd7f53977d497d", 9384),
             ModelFile("nemo128.onnx", "a9fde1486ebfcc08f328d75ad4610c67835fea58c73ba57e3209a6f6cf019e9f", 139764),
@@ -144,6 +145,11 @@ CATALOG: dict[str, ModelSpec] = {spec.id: spec for spec in (
 )}
 
 
+EVERY_MODEL = dict(CATALOG)
+if sys.platform == "darwin":  # the OpenVINO model needs an Intel graphics processor
+    del CATALOG["turbo_gpu"]
+
+
 def get(model_id: str) -> ModelSpec:
     try:
         return CATALOG[model_id]
@@ -160,7 +166,7 @@ def installed(root: Path, model_id: str) -> bool:
     """Cheap presence check (names and sizes); loading still verifies every hash."""
     spec = get(model_id)
     if spec.engine == "whistle":
-        return all((root / "models" / name).is_file() for name in ("manifest.json", "whistle.cact", "libneedle.dll"))
+        return all((root / "models" / name).is_file() for name in ("manifest.json", "whistle.cact", LIBRARY))
     directory = model_directory(root, model_id)
     return all((directory / item.name).is_file() and (directory / item.name).stat().st_size == item.size
                for item in spec.files)
@@ -296,6 +302,7 @@ def load(root: Path, model_id: str):
 
 
 PROBE_SECONDS = 20  # the first use of a graphics driver can take a few seconds
+_GPU_ENGINES = tuple(dict.fromkeys(spec.engine for spec in CATALOG.values() if spec.needs_gpu))
 _GPUS: dict[str, list[tuple[str, int]]] = {}
 # Time spent waiting for probes in this app run: all of them together get PROBE_SECONDS, so a
 # hanging driver cannot hold up the start once per engine.
@@ -382,13 +389,13 @@ def gpus_answered(engine: str) -> bool:
 def warm_gpus() -> None:
     """Ask both GPU questions now (from a background thread), so the first window that needs the
     answers, such as Settings, opens without waiting for them."""
-    for engine in ("gguf", "openvino"):
+    for engine in _GPU_ENGINES:
         gpus(engine)
 
 
 def gpus_known() -> bool:
     """True once both GPU questions are answered in this run. Never asks: warm_gpus() does."""
-    return all(engine in _GPUS for engine in ("gguf", "openvino"))
+    return all(engine in _GPUS for engine in _GPU_ENGINES)
 
 
 def known_usable(model_id: str) -> bool | None:
@@ -434,6 +441,8 @@ def surely_usable(model_id: str) -> bool:
 
 
 PREFERENCE = ("cohere", "cohere_nano", "turbo_gpu", "turbo", "parakeet", "whisper_small", "parakeet_en", "whistle")
+if sys.platform == "darwin":
+    PREFERENCE = tuple(name for name in PREFERENCE if name in CATALOG)
 
 # The model a new copy downloads by itself on its first start, when this computer can surely run
 # it: it is too large for the release ZIP. What became of that download is kept in its own small

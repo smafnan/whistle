@@ -9,7 +9,7 @@ import pytest  # noqa: E402
 from PySide6.QtGui import QColor  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from whistle import theme, ui  # noqa: E402
+from whistle import desktop, theme, ui  # noqa: E402
 from whistle.config import Settings  # noqa: E402
 
 
@@ -122,7 +122,7 @@ def test_the_offer_takes_the_place_of_the_quick_check_button(application):
         assert window.offer.isHidden() and not window.welcome_check.isHidden()
         window.show_offer("cohere")
         assert not window.offer.isHidden() and window.welcome_check.isHidden()
-        assert window.offer_text.text() == "Cohere Transcribe 2 is the most accurate model this PC can run."
+        assert window.offer_text.text() == f"Cohere Transcribe 2 is the most accurate model this {desktop.PC} can run."
         assert "German errors" in window.offer.toolTip() and window.offer_button.text() == "Download 2.4 GB…"
         window.show_offer("cohere_nano")
         assert "fastest" in window.offer_text.text() and window.offer_button.text() == "Download 0.5 GB…"

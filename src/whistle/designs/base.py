@@ -10,10 +10,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from PySide6.QtCore import QEvent, QRectF, QSize, Qt
-from PySide6.QtGui import QFont, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QFont, QFontDatabase, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QWidget
 
 from .. import theme
+from ..desktop import MAC, PC, WINDOWS
 
 ICON_SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
 STATES = ("idle", "loading", "listening", "handsfree", "working", "done", "problem")
@@ -59,7 +60,7 @@ class Facts:
     """Everything the home page says, as plain words. The window's own controls hold them."""
 
     verb: str = "Hold"                # "Hold" or "Press"
-    key: str = "Right Ctrl"
+    key: str = "Right Cmd" if MAC else "Right Ctrl"
     tail: str = "and speak."
     hint: str = ""                    # what letting go, a double tap and Escape do
     status: str = ""                  # the app's sentence about now
@@ -69,7 +70,7 @@ class Facts:
     last_words: int = 0               # how many words it has, counted before it was shortened for the page
     copied: bool = False              # it was put on the clipboard for the user to paste, not written
     figures: tuple[tuple[str, str], ...] = ()  # (number as shown, caption), four of them
-    privacy_title: str = "On this PC"
+    privacy_title: str = f"On this {PC}"
     privacy: str = ""
     local: bool = True                # nothing leaves the computer
     mode: str = "hold_or_double_tap"  # config.SHORTCUT_MODES
@@ -219,6 +220,8 @@ class Design:
 
     def font(self) -> QFont:
         """The application's font while this design is on; the style sheet sets its size."""
+        if not WINDOWS:
+            return QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont)
         return QFont("Segoe UI", 9)  # what Windows gives an application
 
     def stylesheet(self, palette: theme.Palette) -> str:

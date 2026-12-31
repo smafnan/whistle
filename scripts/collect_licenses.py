@@ -6,13 +6,23 @@ import sys
 import urllib.request
 
 
+SYSTEM_PACKAGES = {
+    "linux": ("python-xlib", "six"),
+    "darwin": ("pyobjc-core", "pyobjc-framework-Cocoa", "pyobjc-framework-Quartz",
+               "pyobjc-framework-CoreText", "pyobjc-framework-ApplicationServices"),
+}
+
+
 def main():
     root = Path(__file__).resolve().parents[1]
     destination = root / "dist" / "Whistle" / "licenses"
+    if "--to" in sys.argv:
+        destination = Path(sys.argv[sys.argv.index("--to") + 1])
     destination.mkdir(parents=True, exist_ok=True)
     interpreter_root = Path(sys.base_prefix)
     interpreter_license = next(
-        (path for path in (interpreter_root / "LICENSE.txt", interpreter_root / "LICENSE")
+        (path for path in (interpreter_root / "LICENSE.txt", interpreter_root / "LICENSE",
+                               Path(shutil.__file__).parent / "LICENSE.txt")
          if path.is_file()), None
     )
     if interpreter_license is None:
@@ -21,8 +31,13 @@ def main():
     names = [line.split("==")[0] for line in
              (root / "requirements.lock.txt").read_text().splitlines()]
     # The executable includes PyInstaller's bootloader as well as Python.
-    for name in dict.fromkeys([*names, "pyinstaller"]):
-        package = metadata.distribution(name)
+    for name in dict.fromkeys([*names, *SYSTEM_PACKAGES.get(sys.platform, ()), "pyinstaller"]):
+        try:
+            package = metadata.distribution(name)
+        except metadata.PackageNotFoundError:
+            if sys.platform == "win32":
+                raise
+            continue  # a package that only the Windows build needs
         for item in package.files or []:
             if any(part.lower().startswith(("license", "copying", "notice")) for part in item.parts):
                 source = Path(package.locate_file(item))

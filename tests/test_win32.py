@@ -218,7 +218,7 @@ class NativeBoundaryTests(unittest.TestCase):
 
     def test_held_modifiers_timeout_without_typing(self):
         self.api.pressed = True
-        with self.assertRaisesRegex(win32.NativeError, "Release Ctrl"):
+        with self.assertRaisesRegex(win32.NativeError, "^Release "):
             win32.insert_text("abc", self.target, modifier_timeout=0)
         self.assertEqual(self.api.sent, [])
 

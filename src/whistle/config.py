@@ -7,6 +7,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .desktop import DEFAULT_HOTKEY
 from .models import CATALOG
 
 LANGUAGES = {"en", "de", "fr", "es", "it", "nl", "pl"}
@@ -21,7 +22,7 @@ DOUBLE_TAP_SECONDS = 0.45  # after a tap is released, how long a second press st
 SOUND_THEMES = {"chime", "pop", "soft", "custom"}
 OVERLAY_POSITIONS = {"caret", "bottom", "top", "off"}  # caret: beside the text cursor when it is known
 THEMES = {"system", "light", "dark"}
-DESIGNS = {"pipes", "chrome", "departures", "terminal", "sand"}  # designs/ has one module for each
+DESIGNS = {"pipes", "sand", "departures", "chrome", "terminal"}  # designs/ has one module for each
 # type: simulated typing, never the clipboard. paste*: clipboard plus a paste keystroke, then the
 # clipboard is restored. copy: the text is only placed on the clipboard for you to paste.
 INSERT_METHODS = {"type", "paste", "paste_shift_insert", "paste_ctrl_shift_v", "copy"}
@@ -36,7 +37,7 @@ class ConfigError(ValueError):
 
 @dataclass(frozen=True)
 class Settings:
-    hotkey: str = "RightCtrl"
+    hotkey: str = DEFAULT_HOTKEY
     shortcut_mode: str = "hold_or_double_tap"
     language: str | None = "en"
     # The languages you dictate in. With one, `language` names it; with several,

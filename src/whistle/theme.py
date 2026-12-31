@@ -67,9 +67,11 @@ def active() -> Palette:
 
 
 def system_theme() -> str:
-    """"dark" or "light" from the Windows app-mode setting; dark when it cannot be read."""
+    """"dark" or "light" from the app-mode setting of Windows (or of the desktop); dark when it cannot be read."""
     if sys.platform != "win32":
-        return "dark"
+        from .unix import dark
+
+        return "dark" if dark() else "light"
     try:
         import winreg
 

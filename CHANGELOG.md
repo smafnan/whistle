@@ -4,6 +4,31 @@ Changes to Whistle are recorded here; until 0.6.0 the app was called Whistle
 Dictation, and the entries of those versions keep that name. Versions follow semantic
 versioning; the 0.x series is an early release while desktop compatibility is evaluated.
 
+## [0.10.0] — 2026-12-31
+
+Whistle on macOS and Linux, as a preview.
+
+### Added
+
+- **Whistle for Mac** (Apple chip, macOS 14 or newer) as a `.dmg` file. The key is
+  the right Command key. The app is not signed by a registered developer; the steps
+  that takes are in [Whistle on a Mac](docs/MAC.md).
+- **Whistle for Linux** (x86_64, 2022 or later) as a `.deb` package and an
+  `.AppImage` file. With X11 it works as on Windows: hold the key, speak, and the
+  text is written where the cursor is. Wayland lets no app do that; there a shortcut
+  of the desktop starts and stops a dictation and the text goes to the clipboard.
+  See [Whistle on Linux](docs/LINUX.md).
+
+### Changed
+
+- The list of designs starts with Pipes, then Sand, Departures, Chrome and Terminal.
+
+### Fixed
+
+- **Both Parakeet models can be downloaded again.** Their publisher replaced the
+  versions Whistle asked for. It now asks for older ones that hold the same files, so
+  a Parakeet model you already have stays as it is.
+
 ## [0.9.0] — 2026-12-31
 
 A new design, and a new face for the app: Whistle now opens in **Pipes**.

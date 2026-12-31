@@ -71,7 +71,7 @@ def close(window) -> None:
 
 
 def test_five_designs_and_pipes_is_the_default():
-    assert designs.ORDER == ("pipes", "chrome", "departures", "terminal", "sand") and set(designs.ORDER) == config.DESIGNS
+    assert designs.ORDER == ("pipes", "sand", "departures", "chrome", "terminal") and set(designs.ORDER) == config.DESIGNS
     assert designs.DEFAULT == "pipes" == Settings().design
     every = designs.every()
     assert [design.id for design in every] == list(designs.ORDER)

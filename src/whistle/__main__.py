@@ -10,7 +10,8 @@ import sys
 import time
 from pathlib import Path
 
-from .runtime import app_directory, configure_environment, download_runtime, verify_runtime
+from .runtime import (adopt_bundled_models, app_directory, configure_environment, download_runtime,
+                      find_bundled_portaudio, verify_runtime)
 
 
 def worker_check(root: Path, model_id: str, settings=None) -> dict:
@@ -128,8 +129,8 @@ def hand_over(verb: str | None, tell) -> bool:
 def main(argv: list[str] | None = None) -> int:
     multiprocessing.freeze_support()
     from .models import CATALOG
-    parser = argparse.ArgumentParser(description="Local Windows hotkey dictation with offline speech models.")
-    parser.add_argument("--root", type=Path, default=app_directory(), help="Portable app directory")
+    parser = argparse.ArgumentParser(description="Local dictation with one key and offline speech models.")
+    parser.add_argument("--root", type=Path, default=app_directory(), help="Folder with settings and models")
     parser.add_argument("--download-model", action="store_true", help="Download verified runtime; setup only")
     parser.add_argument("--download-turbo", action="store_true", help="Download the pinned Whisper Turbo model during setup")
     parser.add_argument("--download-parakeet", action="store_true", help="Download the pinned Parakeet model during setup")
@@ -139,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--doctor", action="store_true", help="Check native engine and microphone devices")
     parser.add_argument("--hidden", action="store_true", help="Start in the tray")
     parser.add_argument("--hotkey", help="Override the shortcut for this launch")
-    parser.add_argument("--design", choices=("pipes", "chrome", "departures", "terminal", "sand"),
+    parser.add_argument("--design", choices=("pipes", "sand", "departures", "chrome", "terminal"),
                         help="Wear this design for this launch")
     parser.add_argument("--smoke-test", action="store_true", help="Offscreen UI/engine test, never record or insert")
     parser.add_argument("--transcribe", type=Path, help="Transcribe a WAV file to stdout without inserting")
@@ -150,6 +151,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     verb = "toggle" if args.toggle else "toggle-ai" if args.toggle_ai else "cancel" if args.cancel else None
     root = args.root.resolve()
+    adopt_bundled_models(root)
+    find_bundled_portaudio()
     if args.download_model:
         return download("Runtime", lambda: download_runtime(root))
     if args.download_gpu:
@@ -187,9 +190,6 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:
             print(f"Transcription failed: {exc}", file=sys.stderr)
             return 1
-    if sys.platform != "win32":
-        print("The tray app requires Windows. Pure unit tests can run on other platforms.", file=sys.stderr)
-        return 1
     if verb is not None and not args.smoke_test:
         # Fast path: a running copy takes the command; no window or model is loaded here.
         from .control import send_command
@@ -198,8 +198,12 @@ def main(argv: list[str] | None = None) -> int:
         if verb == "cancel":
             print("Whistle is not running; there is nothing to cancel.", file=sys.stderr)
             return 0
+    import os
+
+    if sys.platform.startswith("linux") and os.environ.get("DISPLAY"):
+        # Also on Wayland: only through X11 may the floating pill say where it stands.
+        os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
     if args.smoke_test:
-        import os
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
@@ -220,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
     instance = None
     result = 0
     try:
-        if not args.smoke_test and not QSystemTrayIcon.isSystemTrayAvailable():
+        if sys.platform == "win32" and not args.smoke_test and not QSystemTrayIcon.isSystemTrayAvailable():
             raise RuntimeError("A Windows desktop session with a notification tray is required.")
         # The lock keeps the name the app had before 0.7, so that a copy from then and this one
         # never run side by side: both would take the dictation key.
@@ -266,10 +270,14 @@ def main(argv: list[str] | None = None) -> int:
 
             def finish_smoke():
                 nonlocal result
-                if controller.session.state == State.READY and not controller._hotkey_error:
-                    print("Smoke test passed: UI, registered hotkey, worker, model load, clean shutdown.")
+                # The shortcut needs a real screen on Linux and a permission on macOS: it is then only reported.
+                no_shortcut = controller._hotkey_error if sys.platform != "win32" else None
+                if controller.session.state == State.READY and (no_shortcut or not controller._hotkey_error):
+                    print("Smoke test passed: UI, " + ("" if no_shortcut else "registered hotkey, ")
+                          + "worker, model load, clean shutdown."
+                          + (f" Shortcut not tested: {no_shortcut}" if no_shortcut else ""))
                     controller.quit()
-                elif (controller.session.state == State.ERROR or controller._hotkey_error
+                elif (controller.session.state == State.ERROR or (controller._hotkey_error and not no_shortcut)
                       or time.monotonic() > deadline):
                     print("Smoke test failed: " + controller.window.status.text(), file=sys.stderr)
                     result = 1

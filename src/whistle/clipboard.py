@@ -23,6 +23,7 @@ import time
 from typing import Callable
 
 from . import win32
+from .desktop import NAME
 from .win32 import INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, NativeError
 
 CF_UNICODETEXT = 13
@@ -40,6 +41,11 @@ PASTE_KEYS = {
     "paste_shift_insert": ((VK_SHIFT, 0), (VK_INSERT, KEYEVENTF_EXTENDEDKEY),
                            (VK_INSERT, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP), (VK_SHIFT, KEYEVENTF_KEYUP)),
 }
+if sys.platform == "darwin":  # there every program pastes with Cmd+V
+    _COMMAND = 0x5B
+    PASTE_KEYS = {name: tuple((_COMMAND if key == VK_CONTROL else key, flags)
+                              for key, flags in PASTE_KEYS["paste_ctrl_shift_v" if name == "paste_ctrl_shift_v"
+                                                           else "paste"]) for name in PASTE_KEYS}
 # Handle-based formats (bitmaps, palettes, metafiles, owner display, private GDI).
 _HANDLE_FORMATS = {2, 3, 9, 14, 0x80, 0x82, 0x83, 0x8E, *range(0x300, 0x400)}
 # Microsoft "Cloud Clipboard and Clipboard History Formats".
@@ -179,7 +185,7 @@ def send_keys(target: win32.FocusTarget, keys: tuple[tuple[int, int], ...]) -> N
     inputs = _key_inputs(keys)
     api = win32._get_api()
     if api.send_inputs(inputs) != len(inputs):
-        raise NativeError(f"Windows rejected the keystroke: {api.input_error()}.")
+        raise NativeError(f"{NAME} rejected the keystroke: {api.input_error()}.")
 
 
 def paste_text(text: str, target: win32.FocusTarget, api=None, keys=None) -> Callable[[], None]:
@@ -188,6 +194,12 @@ def paste_text(text: str, target: win32.FocusTarget, api=None, keys=None) -> Cal
     `keys` is the paste keystroke (one of PASTE_KEYS); Ctrl+V when omitted.
     """
     list(win32._unicode_chunks(text))  # same single-line validation as typing
+    if api is None and sys.platform != "win32":
+        from .pasteboard import paste
+
+        win32._wait_for_modifiers(target, 1.5)
+        win32.ensure_target(target)
+        return paste(text, lambda: send_keys(target, keys or PASTE_KEYS["paste"]))
     api = api or _get_clipboard()
     win32._wait_for_modifiers(target, 1.5)
     win32.ensure_target(target)

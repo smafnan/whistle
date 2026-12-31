@@ -83,9 +83,14 @@ def cue_path(root: Path, name: str, theme: str = "chime", volume: int = 60) -> P
 
 def play_cue(root: Path, name: str, theme: str = "chime", volume: int = 60) -> None:
     """Play asynchronously; a missing audio device must never affect dictation."""
-    if sys.platform != "win32" or volume <= 0:
+    if volume <= 0:
         return
     try:
+        if sys.platform != "win32":
+            from .unix import play
+
+            play(cue_path(root, name, theme, volume))
+            return
         import winsound
 
         winsound.PlaySound(str(cue_path(root, name, theme, volume)),

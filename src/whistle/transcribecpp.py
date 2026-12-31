@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -87,6 +88,9 @@ def gpu_name(need_bytes: int = 0) -> str | None:
     return None if device is None else str(device.description)
 
 
+DRIVER = "" if sys.platform == "darwin" else " with a Vulkan driver"
+
+
 class GgufRecognizer:
     supports_translation = False
 
@@ -102,7 +106,7 @@ class GgufRecognizer:
             if gpu_device() is not None:
                 raise RuntimeError(f"This model needs about {need / 1e9:.1f} GB of graphics memory, more than the "
                                    f"graphics processor here has. Choose {self._instead} under Settings → General → Speech model.")
-            raise RuntimeError("This model needs a graphics processor with a Vulkan driver, which was not found "
+            raise RuntimeError(f"This model needs a graphics processor{DRIVER}, which was not found "
                                f"on this computer. Choose {cpu_models()} under Settings → General → Speech model.")
         try:
             self.model = engine.Model(path, device=device)

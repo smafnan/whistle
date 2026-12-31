@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-from . import brand, designs, models
+from . import brand, designs, desktop, models
 from .audio import input_devices
 from .config import Settings
 from .designs import Facts, PillFacts
@@ -513,15 +513,16 @@ class MainWindow(QMainWindow):
     either way, and tells the scene what there is to say with `facts()`.
     """
 
+    quit_wanted = Signal()  # closed on a desktop without a tray
     languages_chosen = Signal(list)  # language codes ticked in the first-run guide
 
     LAST_EMPTY = "Your latest dictation appears here."
     LOCAL = "Nothing leaves this computer."
     STAYS = "Voice and text stay on this computer."  # while a model is fetched from the internet
     # What the first-run guide says about a model this computer's GPU could run, after its name.
-    OFFERS = {"cohere": "is the most accurate model this PC can run",
-              "cohere_nano": "is the fastest model this PC can run",
-              "turbo_gpu": "runs many times faster on the graphics processor of this PC"}
+    OFFERS = {"cohere": f"is the most accurate model this {desktop.PC} can run",
+              "cohere_nano": f"is the fastest model this {desktop.PC} can run",
+              "turbo_gpu": f"runs many times faster on the graphics processor of this {desktop.PC}"}
     LAST_LIMIT = 240  # characters shown on the home page; History keeps the full text
     PAGE_WIDTH = 1120  # words keep to this width, in the middle of a very wide window
     RIBBON, GUIDE_RIBBON = 84, 104  # the plate's height above the history, and above the first-run guide
@@ -681,7 +682,7 @@ class MainWindow(QMainWindow):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(4)
         self.hint_before = QLabel("Hold")
-        self.keycap = KeyCap("Right Ctrl", scale=1.9)
+        self.keycap = KeyCap(pretty_key(desktop.DEFAULT_HOTKEY), scale=1.9)
         self.hint_after = QLabel("and speak.")
         for label in (self.hint_before, self.hint_after):
             label.setObjectName("hero")
@@ -888,7 +889,7 @@ class MainWindow(QMainWindow):
         foot = QHBoxLayout(self.foot_words)
         foot.setContentsMargins(0, 0, 0, 0)
         foot.setSpacing(8)
-        self.privacy_title = QLabel("● On this PC")
+        self.privacy_title = QLabel(f"● On this {desktop.PC}")
         self.privacy_title.setObjectName("success")
         self.privacy = QLabel(self.LOCAL)
         self.privacy.setObjectName("faint")
@@ -896,7 +897,7 @@ class MainWindow(QMainWindow):
             label.setTextFormat(Qt.TextFormat.PlainText)
             foot.addWidget(label)
         foot.addStretch(1)
-        note = QLabel("Closing this window keeps dictation in the tray. Use the tray menu to quit.")
+        note = QLabel(desktop.closing()[0])
         note.setObjectName("faint")
         foot.addWidget(note)
         layout.addWidget(self.foot_words)
@@ -944,7 +945,7 @@ class MainWindow(QMainWindow):
             return row
 
         key_row = step(1, "This is your dictation key. Hold it and speak; let go and the words are written.")
-        self.welcome_key = KeyCap("Right Ctrl")
+        self.welcome_key = KeyCap(pretty_key(desktop.DEFAULT_HOTKEY))
         self.welcome_change = GlowButton("Change…")
         key_row.insertWidget(1, self.welcome_key)
         key_row.addWidget(self.welcome_change)
@@ -1035,7 +1036,7 @@ class MainWindow(QMainWindow):
                 self.offer_button.setText("Stop")
             else:
                 self.offer_text.setText(
-                    f"{name} {self.OFFERS.get(model_id, 'runs on the graphics processor of this PC')}.")
+                    f"{name} {self.OFFERS.get(model_id, f'runs on the graphics processor of this {desktop.PC}')}.")
                 self.offer_button.setText(f"Download {spec.size_mb / 1000:.1f} GB…")
         if self.offer.isHidden() == bool(model_id):
             self.offer.setVisible(bool(model_id))
@@ -1142,12 +1143,18 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event) -> None:
         if self.quitting:
             event.accept()
+        elif not desktop.has_tray():
+            event.ignore()
+            self.quit_wanted.emit()
         else:
             self.hide()
             event.ignore()
 
     def apply_settings(self, settings: Settings) -> None:
         from .language import LANGUAGE_NAMES
+
+        if desktop.wayland():  # the key is the one the user gave to `whistle --toggle`
+            settings = replace(settings, hotkey="YourShortcut", shortcut_mode="toggle", cancel_with_escape=False)
 
         self.keycap.setText(pretty_key(settings.hotkey))
         self.welcome_key.setText(pretty_key(settings.hotkey))
@@ -1174,7 +1181,7 @@ class MainWindow(QMainWindow):
         languages = " + ".join(LANGUAGE_NAMES.get(code, code) for code in spoken)
         self._line = f"{languages}   ·   {models.get(settings.recognizer).label}"
         local = self._local = settings.ai_cleanup == "off" or self._is_local(settings.ai_base_url)
-        self.privacy_title.setText("● On this PC" if local else "● AI clean-up is online")
+        self.privacy_title.setText(f"● On this {desktop.PC}" if local else "● AI clean-up is online")
         _restyle(self.privacy_title, "success" if local else "warning")
         if not local:
             self.privacy.setText("Transcript text, never audio, is sent to your AI service.")
@@ -1637,7 +1644,7 @@ class ModelsPanel(QWidget):
             grid = QGridLayout(card)
             grid.setContentsMargins(0, 12, 0, 14)
             title = QLabel(f"<b>{spec.label}</b>")
-            best = QLabel("Best for this PC")
+            best = QLabel(f"Best for this {desktop.PC}")
             best.setObjectName("badge")
             best.setVisible(False)
             details = _note(f"{spec.summary} {spec.languages} · {spec.size_mb:,} MB · {spec.license}")
@@ -1714,7 +1721,7 @@ class ModelsPanel(QWidget):
             partial = not present and bool(spec.folder) and models.downloaded_bytes(self.root, model_id) > 0
             runs_here = models.known_usable(model_id) is not False
             if not runs_here:
-                state, style = "Needs a graphics processor this PC does not have", "warning"
+                state, style = f"Needs a graphics processor this {desktop.PC} does not have", "warning"
             elif partial:
                 state, style = "Partly downloaded", "muted"
             elif not present:
@@ -1785,7 +1792,7 @@ def key_advice(spec: str) -> tuple[str, str]:
         return "danger", str(exc)
     if not is_single_key(canonical):
         return "muted", ("A key combination. One key on its own is quicker: click Press a key and try "
-                         "Right Ctrl, Caps Lock or F9.")
+                         + ("Right Cmd or F9." if desktop.MAC else "Right Ctrl, Caps Lock or F9."))
     name = pretty_key(canonical)
     if canonical == "RightAlt":
         return "warning", ("Right Alt is AltGr on German and most European keyboards, where it types @, € "
@@ -1881,7 +1888,8 @@ class SettingsDialog(_Dialog):
         page.addWidget(_section("Your dictation key"))
         key_row = QHBoxLayout()
         self.hotkey = QLineEdit(settings.hotkey)
-        self.hotkey.setPlaceholderText("RightCtrl, CapsLock, F9 … or a combination such as Ctrl+Alt+D")
+        self.hotkey.setPlaceholderText(f"{desktop.DEFAULT_HOTKEY}, F9 … or a combination such as Ctrl+Alt+D" if desktop.MAC
+                                       else "RightCtrl, CapsLock, F9 … or a combination such as Ctrl+Alt+D")
         self.capture_button = GlowButton("Press a key…")
         self.capture_button.setToolTip("Click, then press the key you want to dictate with.")
         key_row.addWidget(self.hotkey, 1)
@@ -1928,7 +1936,7 @@ class SettingsDialog(_Dialog):
         form.addRow("", self.translate)
         self.recognizer.currentIndexChanged.connect(self._model_changed)
         self.microphone = Choice()
-        self.microphone.addItem("Windows default microphone", None)
+        self.microphone.addItem(f"{desktop.NAME} default microphone", None)
         try:
             for device in input_devices():
                 self.microphone.addItem(f"{device['index']}: {device['name']}", device["index"])
@@ -2021,8 +2029,8 @@ class SettingsDialog(_Dialog):
         elif vkey is None or vkey == VK_ESCAPE:
             self._key_changed()
         else:
-            self.key_note.setText("That key types a character or is needed by Windows, so it cannot be used on "
-                                  "its own. Try Right Ctrl, Caps Lock, Pause, the Menu key or an F-key, or type "
+            self.key_note.setText(f"That key types a character or is needed by {desktop.NAME}, so it cannot be used on "
+                                  f"its own. Try {desktop.GOOD_KEYS}, or type "
                                   "a combination such as Ctrl+Alt+D.")
             _restyle(self.key_note, "danger")
 
@@ -2137,8 +2145,8 @@ class SettingsDialog(_Dialog):
         page.addWidget(_section("Inserting text"))
         insert_form = _Form()
         self.insert_method = _combo((("Type it (never touches the clipboard)", "type"),
-                                     ("Paste with Ctrl+V (restores your clipboard afterwards)", "paste"),
-                                     ("Paste with Ctrl+Shift+V (some terminals)", "paste_ctrl_shift_v"),
+                                     (f"Paste with {desktop.COMMAND}+V (restores your clipboard afterwards)", "paste"),
+                                     (f"Paste with {desktop.COMMAND}+Shift+V (some terminals)", "paste_ctrl_shift_v"),
                                      ("Paste with Shift+Insert (some terminals)", "paste_shift_insert"),
                                      ("Only copy it; I paste it myself", "copy")),
                                     settings.insert_method)
@@ -2146,12 +2154,12 @@ class SettingsDialog(_Dialog):
         self.paste_last = QLineEdit(settings.paste_last_hotkey)
         self.paste_last.setPlaceholderText("Empty turns this off")
         insert_form.addRow("Write the last dictation again", self.paste_last)
-        self.auto_submit = _combo((("Off", "off"), ("Press Enter", "enter"), ("Press Ctrl+Enter", "ctrl_enter")),
+        self.auto_submit = _combo((("Off", "off"), ("Press Enter", "enter"), (f"Press {desktop.COMMAND}+Enter", "ctrl_enter")),
                                   settings.auto_submit)
         insert_form.addRow("After inserting", self.auto_submit)
         page.addLayout(insert_form)
         page.addWidget(_note("Typing works in most applications. If text does not appear somewhere, switch "
-                             "to pasting for that work: it is kept out of Windows clipboard history and your "
+                             f"to pasting for that work: it is {desktop.PRIVATE_PASTE} and your "
                              "clipboard is put back. When a dictation lands nowhere, click the field and "
                              "press the write-again shortcut. Pressing Enter sends chat messages and forms, "
                              "so use it only where that is what you want."))
@@ -2177,7 +2185,7 @@ class SettingsDialog(_Dialog):
             self.design.setItemIcon(index, QIcon(design.pixmap(32)))
             self.design.setItemData(index, design.blurb, Qt.ItemDataRole.ToolTipRole)
         form.addRow("Design", self.design)
-        self.theme = _combo((("Dark", "dark"), ("Light", "light"), ("Match Windows", "system")), settings.theme)
+        self.theme = _combo((("Dark", "dark"), ("Light", "light"), (desktop.MATCH, "system")), settings.theme)
         form.addRow("Appearance", self.theme)
         self._look_form = form
         self.design.currentIndexChanged.connect(self._design_changed)
@@ -2307,11 +2315,11 @@ class SettingsDialog(_Dialog):
         self.keep_mic = Tick("Keep the microphone open between dictations (instant start)")
         self.keep_mic.setChecked(settings.keep_microphone_open)
         page.addWidget(self.keep_mic)
-        page.addWidget(_note("The microphone then stays on while the app runs, and Windows shows its "
+        page.addWidget(_note("The microphone then stays on while the app runs, and " + desktop.NAME + " shows its "
                              "microphone-in-use icon. Each dictation also includes the 0.3 seconds "
                              "before you pressed the shortcut, so the first word is not clipped. "
                              "That audio is held in memory only and discarded unless you dictate."))
-        page.addWidget(_section("Windows"))
+        page.addWidget(_section(desktop.NAME))
         self.mute = Tick("Mute the speakers while recording (restored afterwards)")
         self.mute.setChecked(settings.mute_while_recording)
         page.addWidget(self.mute)
@@ -2320,14 +2328,15 @@ class SettingsDialog(_Dialog):
             enabled = system.autostart_enabled(self.root)
         except Exception:
             enabled = False
-        self.autostart = Tick("Start with Windows, in the tray")
+        self.autostart = Tick(desktop.AUTOSTART)
         self.autostart.setChecked(enabled)
         self.start_with_windows = None
         page.addWidget(self.autostart)
-        self.start_menu = Tick("Show Whistle in the Start menu")
+        self.start_menu = Tick("Show Whistle in the Start menu" if desktop.WINDOWS else "Show Whistle in the applications menu")
         self.start_menu.setChecked(system.start_menu_enabled(self.root))
         self.in_start_menu = None
         page.addWidget(self.start_menu)
+        self.start_menu.setVisible(system.has_menu_choice())
         page.addWidget(_note("Both start this copy of the app. After you move its folder they are no longer "
                              "ticked here: tick them again and save."))
         page.addWidget(_note("Command line: run the app with --toggle, --toggle-ai or --cancel to control "
@@ -2430,7 +2439,7 @@ class SelfTestDialog(_Dialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 22, 24, 18)
         layout.setSpacing(12)
-        title = QLabel("Does dictation work on this PC?")
+        title = QLabel(f"Does dictation work on this {desktop.PC}?")
         title.setObjectName("display")
         layout.addWidget(title)
         layout.addWidget(_note("Four real tests. Nothing is saved or transcribed, and your clipboard is put back."))
@@ -2518,7 +2527,7 @@ class SelfTestDialog(_Dialog):
             self.set_result("key", "run", "Pressed. Now let go.")
         elif kind == "up" and self._key_down:
             self._key_down = False
-            self.set_result("key", "ok", f"Windows delivered the press and the release (held {held:.2f} s).")
+            self.set_result("key", "ok", f"{desktop.NAME} delivered the press and the release (held {held:.2f} s).")
         elif kind == "abort":
             self._key_down = False
             self.set_result("key", "ok", "The key works. Pressed with another key it cancels, as designed.")
@@ -2532,8 +2541,8 @@ class SelfTestDialog(_Dialog):
             self._recorder.start()
         except Exception as exc:
             self._close_recorder()
-            self.set_result("microphone", "fail", f"The microphone could not be opened: {exc}. Check Windows "
-                                                  "Settings > Privacy > Microphone and the device in Settings.")
+            self.set_result("microphone", "fail", f"The microphone could not be opened: {exc}. Check "
+                                                  f"{desktop.SETTINGS} > Privacy > Microphone and the device in Settings.")
             return
         self.listen_button.setEnabled(False)
         self._listened_ms = 0
@@ -2566,10 +2575,11 @@ class SelfTestDialog(_Dialog):
             self.set_result("microphone", "ok", f"Heard you clearly (loudest moment {decibels:.0f} dB).")
         elif loudest >= self.QUIET_RMS:
             self.set_result("microphone", "warn", f"Heard something, but it is quiet ({decibels:.0f} dB). Move "
-                                                  "closer or raise the input level in Windows sound settings.")
+                                                  "closer or raise the input level in the sound settings.")
         else:
             self.set_result("microphone", "fail", "Almost silence. Check that the right microphone is chosen in "
-                                                  "Settings and is not muted in Windows.")
+                                                  "Settings and is not muted in "
+                                                  f"{desktop.NAME}.")
 
     def _close_recorder(self) -> None:
         recorder, self._recorder = self._recorder, None
@@ -2642,8 +2652,7 @@ class SelfTestDialog(_Dialog):
             working = "typing" if typed_ok else "pasting"
             self.set_result("writing", "warn", f"{summary}. Use {working}: Settings > Output > Insert by.")
         else:
-            self.set_result("writing", "fail", f"{summary}. Windows blocked simulated input here; "
-                                               "security software can do that.")
+            self.set_result("writing", "fail", f"{summary}. {desktop.BLOCKED}")
 
     def report(self) -> str:
         """The results as plain text. It contains no audio and nothing that was dictated."""
@@ -2651,7 +2660,7 @@ class SelfTestDialog(_Dialog):
 
         from . import __version__
 
-        lines = [f"Whistle {__version__} quick check", f"Windows {platform.version()}",
+        lines = [f"Whistle {__version__} quick check", f"{desktop.NAME} {platform.version()}",
                  f"Key: {self.settings.hotkey} ({self.settings.shortcut_mode})",
                  f"Insert by: {self.settings.insert_method}"]
         lines += [f"{name}: {state}: {detail}" for name, (state, detail) in self.results.items()]

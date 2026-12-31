@@ -33,6 +33,9 @@ components retain their own copyrights and license terms.
 | NumPy | Audio arrays and segmentation | https://numpy.org/ |
 | python-sounddevice / PortAudio | Microphone capture | https://python-sounddevice.readthedocs.io/ |
 | python-soxr / libsoxr | Sample-rate conversion | https://python-soxr.readthedocs.io/ |
+| python-xlib, six | Linux: keys, focus and typing through X11 (LGPL 2.1 or later; MIT) | https://github.com/python-xlib/python-xlib ; https://github.com/benjaminp/six |
+| PyObjC | macOS: keys, focus, typing and the pasteboard (MIT) | https://github.com/ronaldoussoren/pyobjc |
+| AppImage runtime | Linux: starts the `.AppImage` file (MIT) | https://github.com/AppImage/type2-runtime |
 | PyInstaller | Packaging and bundled executable bootloader | https://pyinstaller.org/ |
 
 `scripts/collect_licenses.py` copies the interpreter license, installed dependency

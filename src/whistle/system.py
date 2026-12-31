@@ -21,6 +21,8 @@ import sys
 import uuid
 from pathlib import Path
 
+from . import unix
+
 APP_ID = "Whistle.App"  # groups the windows on the taskbar under the app's own icon
 SHORTCUT_NAME = "Whistle.lnk"
 # Until 0.7 the app was called Whistle Dictation. What it left in Windows under that name:
@@ -85,6 +87,9 @@ def _with_endpoint_volume(action):
 
 
 def speakers_muted() -> bool:
+    if sys.platform != "win32":
+        return unix.speakers_muted()
+
     def read(volume):
         state = ctypes.c_int32()
         _call(volume, 15, (ctypes.POINTER(ctypes.c_int32),), ctypes.byref(state))
@@ -93,6 +98,9 @@ def speakers_muted() -> bool:
 
 
 def set_speakers_muted(muted: bool) -> None:
+    if sys.platform != "win32":
+        unix.set_speakers_muted(muted)
+        return
     _with_endpoint_volume(lambda volume: _call(volume, 14, (ctypes.c_int32, ctypes.c_void_p), int(muted), None))
 
 
@@ -101,6 +109,10 @@ def autostart_command(root: Path) -> str:
     if getattr(sys, "frozen", False):
         return f'"{sys.executable}" --hidden'
     return f'"{root / "Run.cmd"}" -Hidden'
+
+
+def has_menu_choice() -> bool:
+    return sys.platform == "win32" or unix.has_menu_choice()
 
 
 def _registry(registry=None):
@@ -114,6 +126,8 @@ def _registry(registry=None):
 def autostart_enabled(root: Path, registry=None) -> bool:
     """Whether Windows starts the copy of the app in `root` at sign-in. An entry left by a copy in
     another folder is not this one's: it shows as off here, and switching it on replaces it."""
+    if sys.platform != "win32" and registry is None:
+        return unix.autostart_enabled(root)
     winreg = _registry(registry)
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
@@ -224,6 +238,8 @@ def _same_file(left: str, right: str) -> bool:
 def start_menu_enabled(root: Path, shortcut: Path | None = None) -> bool:
     """Whether this user's Start menu entry starts the copy of the app in `root`. One that points
     at another folder (the app was moved, or a second copy made it) shows as off here."""
+    if sys.platform != "win32" and shortcut is None:
+        return unix.menu_enabled(root)
     try:
         shortcut = shortcut or start_menu_shortcut()
         return shortcut.is_file() and _same_file(read_shortcut(shortcut)[0], launch_target(root)[0])
@@ -233,6 +249,9 @@ def start_menu_enabled(root: Path, shortcut: Path | None = None) -> bool:
 
 def set_start_menu(enabled: bool, root: Path, shortcut: Path | None = None) -> None:
     """Add or remove this user's Start menu entry for the app in `root`."""
+    if sys.platform != "win32" and shortcut is None:
+        unix.set_menu(enabled, root)
+        return
     shortcut = shortcut or start_menu_shortcut()
     if not enabled:
         shortcut.unlink(missing_ok=True)
@@ -258,6 +277,8 @@ def adopt_old_name(root: Path, registry=None, shortcut: Path | None = None, old_
     program is gone is removed. An entry that starts another copy, which still exists, is left
     alone: it is that copy's."""
     done: list[str] = []
+    if sys.platform != "win32" and registry is None:
+        return done  # that name was only ever used on Windows
     winreg = _registry(registry)
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:

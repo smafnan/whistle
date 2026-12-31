@@ -13,6 +13,7 @@ import ipaddress
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import unicodedata
@@ -122,12 +123,15 @@ def run_rewrite(text: str, command: str, timeout: float = 30) -> str:
     """Pipe text through the user's command line; its stdout (minus one newline) is the result."""
     flags = 0x08000000 if sys.platform == "win32" else 0  # CREATE_NO_WINDOW
     try:
-        completed = subprocess.run(command, input=text, capture_output=True, text=True, encoding="utf-8",
+        # Windows takes the line as it is; elsewhere it is cut into words here, with the quotes a shell knows.
+        arguments = command if sys.platform == "win32" else shlex.split(command)
+        completed = subprocess.run(arguments, input=text, capture_output=True, text=True, encoding="utf-8",
                                    timeout=timeout, creationflags=flags, shell=False)
     except subprocess.TimeoutExpired:
         raise PostprocessError(f"rewrite command took longer than {timeout:.0f} s") from None
-    except OSError as exc:
-        raise PostprocessError(f"rewrite command could not start ({exc.strerror or exc})") from None
+    except (OSError, ValueError, IndexError) as exc:  # not found, or a quote is missing
+        reason = getattr(exc, "strerror", None) or exc
+        raise PostprocessError(f"rewrite command could not start ({reason})") from None
     if completed.returncode != 0:
         raise PostprocessError(f"rewrite command exited with code {completed.returncode}")
     output = completed.stdout[:-1] if completed.stdout.endswith("\n") else completed.stdout

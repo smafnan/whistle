@@ -21,7 +21,7 @@ from PySide6.QtGui import (QColor, QFontMetricsF, QImage, QLinearGradient, QPain
                            QRadialGradient)
 from PySide6.QtWidgets import QWidget
 
-from .. import motion, theme
+from .. import desktop, motion, theme
 from . import base, kit, marks
 from .base import LIVE, Design, Facts, NavLook, PillFacts, PillLook, Scene, title as title_of
 
@@ -52,7 +52,6 @@ BOARD_ROWS = ("key1", "key2", "last0", "last1", "last2", "last3")
 UNDER = 204                  # what stands under the board needs this much height
 EDGE = 36                    # from the window's edge to the board's
 COUNTERS = 236.0             # at most this far from one counter to the next: in a wide window they stay together
-TRAY_NOTE = "Closing this window keeps dictation in the tray. Use the tray menu to quit."
 
 
 # ---- flaps ------------------------------------------------------------------------------------
@@ -356,7 +355,7 @@ def _foot_line(painter: QPainter, left: float, right: float, baseline: float, fa
     x += kit.text(painter, x, baseline, facts.privacy_title, bold, INK if facts.local else PALETTE.warning) + 8
     x += kit.text(painter, x, baseline, kit.elide(facts.privacy, plain, right - x), plain, DIM)
     room = right - x - 28
-    for note in (TRAY_NOTE, TRAY_NOTE.partition(". ")[0] + "."):  # whole, or its first sentence; never cut short
+    for note in desktop.closing():  # whole, or its first sentence; never cut short
         if kit.advance(note, plain) <= room:
             kit.text(painter, right, baseline, note, plain, DIM, "r")
             break

@@ -4,6 +4,38 @@ The app is called Whistle; until 0.6.0 it was called Whistle Dictation. In the
 sections below, "the Whistle model", "the Whistle recognizer" and "Whistle
 weights" mean Cactus Whistle, the 17 MB speech model the app took its name from.
 
+## macOS and Linux (0.10.0) — 31 December 2026
+
+**One set of rules, three drivers.** Everything that keeps dictation safe stays where it
+was: `win32.py` decides whether the destination is still the same, cuts text into pieces
+and guards the shortcut, and `keyhook.py` tells a hold from a double-tap. Both ask a small
+driver object for the system calls: `win32._system_api()` and `keyhook._hook_api()` choose
+the one of Windows, `x11.py` or `mac.py`. Keys keep their Windows virtual-key codes in the
+settings and in the rules; the drivers translate.
+
+| | Linux, X11 | Linux, Wayland | macOS |
+| --- | --- | --- | --- |
+| A key alone | XRecord for a modifier, a key grab for F-keys | Not possible: a shortcut of the desktop runs `whistle --toggle` | Event tap |
+| A combination | Key grab | As above | Event tap |
+| Writing | XTEST; a character the layout lacks borrows a free key | Clipboard only | Unicode key events |
+| The destination | Focused window and its process | Not known | Focused window and its process |
+| Own keys are told apart by | A note of what was sent | – | A mark on the event |
+| Permission | None | None | Accessibility and Microphone |
+
+**Where data is.** A packaged copy on Windows keeps its settings beside the program. On
+macOS and Linux that place is read-only, so they are in `~/Library/Application
+Support/Whistle` and `~/.local/share/whistle` (`desktop.data_directory`); the bundled models
+appear there as links (`runtime.adopt_bundled_models`).
+
+**Packages** are made by `scripts/build_unix.py`, on the system they are for. On macOS the
+models are added after PyInstaller has signed the app, because signing would change the
+engine library whose checksum the app verifies; the app is then sealed with a local
+signature. It is not notarized.
+
+**Limits of the platforms.** Three of the speech engines have no package for a Mac with an
+Intel chip. The Linux files need glibc 2.35. The OpenVINO model needs an Intel graphics
+processor and is not offered on a Mac.
+
 ## The model a new copy fetches by itself (0.8.1) — 23 December 2026
 
 **Why.** The most accurate model, Cohere Transcribe 2 (2.35 GB), does not fit the

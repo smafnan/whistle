@@ -452,7 +452,7 @@ def test_runtime_verification_reports_corrupt_model(tmp_path, monkeypatch):
     models = tmp_path / "models"
     models.mkdir()
     (models / "whistle.cact").write_bytes(b"tampered")
-    (models / "libneedle.dll").write_bytes(b"library")
+    (models / runtime.LIBRARY).write_bytes(b"library")
     (models / "manifest.json").write_text(json.dumps({
         "architecture": "win_amd64",
         "library_sha256": hashlib.sha256(b"library").hexdigest(),
@@ -467,7 +467,7 @@ def write_runtime_fixture(root, library_bytes, architecture="win_amd64"):
     models.mkdir()
     weights = b"fixture model"
     (models / "whistle.cact").write_bytes(weights)
-    (models / "libneedle.dll").write_bytes(library_bytes)
+    (models / runtime.LIBRARY).write_bytes(library_bytes)
     manifest = {
         "package": "cactus-needle==3.1.0", "architecture": architecture,
         "engine_revision": runtime.ENGINE_REVISION, "model_revision": runtime.MODEL_REVISION,
@@ -507,7 +507,7 @@ def test_nonobject_runtime_manifest_reports_repair_action(tmp_path, monkeypatch,
     monkeypatch.setattr(runtime.platform, "machine", lambda: "AMD64")
     models = tmp_path / "models"
     (models / "manifest.json").write_text(contents, encoding="utf-8")
-    with pytest.raises(RuntimeError, match="Setup.ps1"):
+    with pytest.raises(RuntimeError, match="Install Whistle again"):
         runtime.verify_runtime(tmp_path)
 
 
@@ -519,7 +519,7 @@ def test_runtime_configuration_disables_network_and_uses_local_paths(tmp_path, m
     runtime.configure_environment(tmp_path)
     assert runtime.os.environ["NEEDLE_TELEMETRY"] == "0"
     assert all(runtime.os.environ[name] == "1" for name in names[1:4])
-    assert runtime.os.environ["NEEDLE3_LIB_PATH"] == str(tmp_path / "models" / "libneedle.dll")
+    assert runtime.os.environ["NEEDLE3_LIB_PATH"] == str(tmp_path / "models" / runtime.LIBRARY)
     assert runtime.os.environ["NEEDLE_WHISTLE_WEIGHTS"] == str(tmp_path / "models" / "whistle.cact")
 
 

@@ -30,7 +30,7 @@ from PySide6.QtGui import (
     QTransform,
 )
 
-from .. import motion, theme
+from .. import desktop, motion, theme
 from . import kit, marks, metal
 from .base import LIVE, Design, Facts, NavLook, PillFacts, PillLook, Scene, aside, title
 from .base import line as languages_and_model
@@ -63,7 +63,6 @@ EM = 400.0             # the words are drawn once at this size and scaled from t
 BEVEL, DOME = 0.0763, 0.183   # of the metal, as shares of the letter size
 MARGIN = 24.0          # room round a cast word for its shadow
 LEAN = 0.24            # of the edge of light that passes when one word gives way to the next
-TRAY_NOTE = "Closing this window keeps dictation in the tray. Use the tray menu to quit."
 NO_LAST = "Your latest dictation appears here."
 
 
@@ -286,7 +285,7 @@ def _last_line(painter: QPainter, left: float, right: float, baseline: float, fa
     x += kit.text(painter, x, baseline, facts.privacy_title, bold, INK if facts.local else PALETTE.warning) + 8
     x += kit.text(painter, x, baseline, facts.privacy, plain, MUTED)
     room = right - x - 28
-    for note in (TRAY_NOTE, TRAY_NOTE.partition(". ")[0] + "."):  # whole, or its first sentence: never cut short
+    for note in desktop.closing():  # whole, or its first sentence: never cut short
         if kit.advance(note, plain) <= room:
             kit.text(painter, right, baseline, note, plain, FAINT, "r")
             break

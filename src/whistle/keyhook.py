@@ -60,6 +60,11 @@ _KEYS = {
     "home": (0x24, "Home", False), "end": (0x23, "End", False),
     "pageup": (0x21, "PageUp", False), "pagedown": (0x22, "PageDown", False),
 }
+if sys.platform == "darwin":  # a Mac has other keys, and its Caps Lock does not say when it is let go
+    for _absent in ("capslock", "caps", "pause", "scrolllock", "insert", "menu", "apps", "copilot", "altgr"):
+        del _KEYS[_absent]
+    _KEYS.update({"rightcmd": (0x5C, "RightCmd", True), "rightcommand": (0x5C, "RightCmd", True),
+                  "rightoption": (0xA5, "RightAlt", True)})
 _BY_VKEY = {vkey: (name, modifier) for vkey, name, modifier in _KEYS.values()}
 
 
@@ -78,7 +83,9 @@ def parse_key(spec: str) -> TriggerKey:
         if number == 23:
             return TriggerKey(0x86, "Copilot", False)
         return TriggerKey(0x70 + number - 1, f"F{number}", False)
-    raise NativeError(f"Unsupported single key: {spec}. Try RightCtrl, CapsLock, Pause, Menu or an F-key.")
+    raise NativeError(f"Unsupported single key: {spec}. Try "
+                      + ("RightCmd, RightAlt or an F-key." if sys.platform == "darwin"
+                         else "RightCtrl, CapsLock, Pause, Menu or an F-key."))
 
 
 def canonical_shortcut(spec: str) -> str:
@@ -163,6 +170,22 @@ class _HookAPI:
         self.user32.PostThreadMessageW(thread_id, WM_QUIT, 0, 0)
 
 
+def _hook_api(key: TriggerKey | None = None):
+    """The keyboard of this system, for one key or (None) for whichever is pressed next."""
+    if sys.platform == "darwin":
+        from .mac import MacHookAPI
+
+        return MacHookAPI(key)
+    if sys.platform.startswith("linux"):
+        from .desktop import wayland
+        from .x11 import X11HookAPI
+
+        if wayland():
+            raise NativeError("On a Wayland desktop no app may listen for a key by itself.")
+        return X11HookAPI(key)
+    return _HookAPI()
+
+
 class KeyHook:
     """Listen for one key: on_trigger() at key-down, on_release(seconds) at key-up,
     and on_abort() if a modifier trigger turned out to be part of a chord."""
@@ -241,7 +264,7 @@ class KeyHook:
         handle = timer = None
         api = None
         try:
-            api = self._native = self._api or _HookAPI()
+            api = self._native = self._api or _hook_api(self.key)
             self._thread_id = api.thread_id()
 
             def procedure(code, wparam, lparam):
@@ -310,7 +333,7 @@ def capture_key(timeout: float = 8.0, api=None, accept_injected: bool = False) -
     The pressed key is swallowed so it does not reach the focused application.
     Returns None on timeout. Runs its own short-lived hook; call it off the UI thread.
     """
-    api = api or _HookAPI()
+    api = api or _hook_api()
     captured: list[int] = []
     done = threading.Event()
     state = {"thread_id": 0, "error": None}

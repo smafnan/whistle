@@ -21,9 +21,11 @@ SNAP = math.inf  # a time step that means "finish now"
 
 
 def system_animations() -> bool:
-    """False when Windows has "Animation effects" switched off (Accessibility > Visual effects)."""
+    """False when the system is set to show less motion (in Windows: Accessibility > Visual effects)."""
     if sys.platform != "win32":
-        return True
+        from .unix import animations
+
+        return animations()
     try:
         import ctypes
 

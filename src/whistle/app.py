@@ -11,7 +11,7 @@ from dataclasses import replace
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QPoint, QTimer, Signal
+from PySide6.QtCore import QObject, QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
@@ -26,7 +26,8 @@ from .keyhook import KeyHook, is_single_key
 from .session import Session, State
 from .stats import Stats
 from .sidecar import SideRunner
-from . import designs, theme
+from . import designs, desktop, theme
+from .designs import kit
 from .ui import (Indicator, MainWindow, ModelFetch, SelfTestDialog, SettingsDialog, VoiceCheckDialog,
                  pretty_key)
 from . import system
@@ -97,6 +98,7 @@ class TrayApplication(QObject):
             self.settings = replace(self.settings, hotkey=hotkey_override).validate()
         if design_override:
             self.settings = replace(self.settings, design=design_override).validate()
+        kit.stand_in()
         self._wear()
         self.session = Session()
         self.engine = engine if engine is not None else EngineService(root)
@@ -182,7 +184,7 @@ class TrayApplication(QObject):
         self.design_menu.addSeparator()
         self.appearance_actions = {}
         appearances = QActionGroup(self.design_menu)
-        for words, name in (("Match Windows", "system"), ("Light", "light"), ("Dark", "dark")):
+        for words, name in ((desktop.MATCH, "system"), ("Light", "light"), ("Dark", "dark")):
             action = self.design_menu.addAction(words)
             action.setCheckable(True)
             action.triggered.connect(lambda _checked=False, name=name: self.choose_appearance(name))
@@ -256,6 +258,8 @@ class TrayApplication(QObject):
             self.hotkey.stop()
             self._hotkey_error = str(exc)
             LOGGER.warning("Hotkey registration failed")
+        if desktop.MAC and self._hotkey_error:
+            self._wait_for_permission()
         self._sync_ai_hotkey()
         self._sync_paste_last_hotkey()
         try:
@@ -268,11 +272,63 @@ class TrayApplication(QObject):
             raise
         self.timer.start()
         self.application.aboutToQuit.connect(self.shutdown)
-        self.tray.show()
+        if desktop.has_tray():
+            self.tray.show()
+        self.window.quit_wanted.connect(self.quit)
         self.set_status("Preparing local speech engine…")
-        if not hidden:
+        if not hidden or not desktop.has_tray():
             self.window.show()
+        if desktop.wayland():
+            QTimer.singleShot(0, self._explain_wayland)
         LOGGER.info("Application started")
+
+    def _set_autostart(self, wanted: bool) -> None:
+        if desktop.WINDOWS:
+            system.set_autostart(wanted, system.autostart_command(self.root))
+        else:
+            from . import unix
+
+            unix.set_autostart(wanted, self.root)
+
+    def _explain_wayland(self) -> None:
+        """The one thing a Wayland desktop leaves to the user; said until the guide is finished."""
+        LOGGER.info("Wayland session: started by the desktop's own shortcut, text goes to the clipboard")
+        if self.settings.onboarded:
+            return
+        box = QMessageBox(QMessageBox.Icon.Information, desktop.WAYLAND_TITLE,
+                          desktop.WAYLAND_STEP.format(command=desktop.command()), parent=self.window)
+        copy = box.addButton("Copy the command", QMessageBox.ButtonRole.ActionRole)
+        copy.clicked.connect(lambda: self.application.clipboard().setText(desktop.command()))
+        box.addButton(QMessageBox.StandardButton.Ok)
+        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        box.open()
+
+    def _wait_for_permission(self) -> None:
+        """macOS lets an app use the keyboard only after the user said so. It shows its own question
+        once; the shortcuts start by themselves as soon as the switch is on."""
+        from . import mac
+
+        mac.allowed(ask=True)
+        self._permission_timer = QTimer(self)
+        self._permission_timer.setInterval(1500)
+
+        def look() -> None:
+            if self._closed or not self._hotkey_error:
+                self._permission_timer.stop()
+            elif mac.allowed():
+                try:
+                    listener = self._make_hotkey(self.settings.hotkey)
+                    listener.start()
+                except Exception:
+                    return  # granted a moment ago: asked again in a moment
+                self._permission_timer.stop()
+                self.hotkey, self._hotkey_error = listener, None
+                self._sync_ai_hotkey()
+                self._sync_paste_last_hotkey()
+                self.set_status(self._said)
+
+        self._permission_timer.timeout.connect(look)
+        self._permission_timer.start()
 
     def _activate(self, reason) -> None:
         if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
@@ -286,7 +342,8 @@ class TrayApplication(QObject):
     def set_status(self, message: str) -> None:
         self._said = message
         if self._hotkey_error:
-            message += " Shortcut unavailable — choose another in Settings."
+            message += (" The key does not work yet: allow Whistle under Privacy & Security → Accessibility." if desktop.MAC
+                        else " Shortcut unavailable — choose another in Settings.")
         self.window.show_status(message)
         self.status_action.setText(message)
         if self.indicator.shown == "idle":  # the pill has the say on the plate while it shows something
@@ -440,7 +497,7 @@ class TrayApplication(QObject):
 
     def _sync_cancel_key(self, active: bool) -> None:
         """Hold Escape only while recording or transcribing; never leak it system-wide."""
-        wanted = active and self.settings.cancel_with_escape and not self._closed
+        wanted = active and self.settings.cancel_with_escape and not self._closed and not desktop.wayland()
         if wanted and self.cancel_hotkey is None:
             listeners = []
             # Ids 2 and 4: 1 is the dictation shortcut and 3 the AI shortcut.
@@ -498,6 +555,8 @@ class TrayApplication(QObject):
 
     def _listener(self, spec: str, pressed, released, aborted=None, identifier: int = 1):
         """One key goes through the low-level hook; a chord through RegisterHotKey."""
+        if desktop.wayland():
+            return desktop.NoListener()  # the desktop's own shortcut runs `whistle --toggle`
         if is_single_key(spec):
             return KeyHook(spec, pressed, on_release=released, on_abort=aborted)
         return GlobalHotkey(spec, pressed, on_release=released, identifier=identifier)
@@ -609,7 +668,8 @@ class TrayApplication(QObject):
         if self._closed or not self._last_text or self.session.state in (State.RECORDING, State.PROCESSING):
             return
         try:
-            self._insert(self._last_text, capture_target(), self.settings, again=True)
+            self._insert(self._last_text, LATER if desktop.wayland() else capture_target(), self.settings,
+                         again=True)
             self.set_status("Last dictation written again.")
             self._flash_done()
             LOGGER.info("Last dictation inserted again (%d characters)", len(self._last_text))
@@ -627,8 +687,8 @@ class TrayApplication(QObject):
 
     def _insert(self, text: str, target, settings, *, again: bool = False) -> str:
         """Deliver text by the chosen method; returns "inserted" or "copied"."""
-        method = settings.insert_method
-        if method == "copy" and again:
+        method = "copy" if desktop.wayland() else settings.insert_method
+        if method == "copy" and again and not desktop.wayland():
             method = "paste"  # asked to write it again: copying once more would change nothing
         if method == "copy":
             self.application.clipboard().setText(text)
@@ -1190,7 +1250,7 @@ class TrayApplication(QObject):
         else:
             try:
                 suffix = " " if self.record_settings.trailing_space else ""
-                if target == LATER:
+                if target == LATER and not desktop.wayland():
                     target = capture_target()  # the field that has the keyboard now
                 how = self._insert(text + suffix, target, self.record_settings)
                 language = pending.get("language")
@@ -1199,8 +1259,8 @@ class TrayApplication(QObject):
                 self.window.copied = how == "copied"
                 if how == "copied":
                     notes.append("copied")
-                    self.set_status("Text copied. Press Ctrl+V where you want it.")
-                    self.indicator.display("Copied  ·  Ctrl+V to paste", self._screen(), state="done",
+                    self.set_status(f"Text copied. Press {desktop.COMMAND}+V where you want it.")
+                    self.indicator.display(f"Copied  ·  {desktop.COMMAND}+V to paste", self._screen(), state="done",
                                            language=chip, hide_after_ms=2500)
                 else:
                     self.set_status("Text inserted. Ready for your next dictation.")
@@ -1475,7 +1535,7 @@ class TrayApplication(QObject):
         self._fetch_use, self._fetch_automatic = use, automatic
         LOGGER.info("Model download started (%s%s)", model_id, ", by the app" if automatic else "")
         if automatic and not self.window.isVisible():
-            self.notice(f"Downloading {name} ({spec.size_mb / 1000:.1f} GB), the most accurate model this PC "
+            self.notice(f"Downloading {name} ({spec.size_mb / 1000:.1f} GB), the most accurate model this {desktop.PC} "
                         "can run. Stop it in the tray menu or in Settings → Models.")
         self._show_fetch(now=True)
         return True
@@ -1645,15 +1705,15 @@ class TrayApplication(QObject):
         wanted = getattr(dialog, "start_with_windows", None)
         if isinstance(wanted, bool) and wanted != system.autostart_enabled(self.root):
             try:
-                system.set_autostart(wanted, system.autostart_command(self.root))
+                self._set_autostart(wanted)
             except OSError as exc:
-                QMessageBox.warning(self.window, "Start with Windows", f"Could not change it: {exc}")
+                QMessageBox.warning(self.window, desktop.AUTOSTART.split(",")[0], f"Could not change it: {exc}")
         wanted = getattr(dialog, "in_start_menu", None)
         if isinstance(wanted, bool) and wanted != system.start_menu_enabled(self.root):
             try:
                 system.set_start_menu(wanted, self.root)
             except OSError as exc:
-                QMessageBox.warning(self.window, "Start menu", f"Could not change it: {exc}")
+                QMessageBox.warning(self.window, "Start menu" if desktop.WINDOWS else "Applications menu", f"Could not change it: {exc}")
         chosen = dialog.result_settings
         picked = chosen.recognizer != opened_with
         if not picked:
