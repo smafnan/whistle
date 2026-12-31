@@ -1,6 +1,6 @@
 # User guide
 
-This guide covers Whistle `v0.8.2`. For installation, start with the
+This guide covers Whistle `v0.9.0`. For installation, start with the
 [repository README](../README.md). This release is an experimental Windows tray
 application; test your microphone and intended text fields before relying on it
 for daily use.
@@ -31,13 +31,14 @@ upper part of the window is a narrow ribbon that still shows what the app is doi
 
 ### Designs
 
-Whistle comes in four designs. A design is the whole look: the window, the
+Whistle comes in five designs. A design is the whole look: the window, the
 overlay, the buttons, the tray icon and the mark. Everything works the same in
 each of them.
 
 | Design | What you see |
 | --- | --- |
-| **Sand** | Gold sand on a night plate, arranged by your voice; see below. The only design with a light appearance. A new copy starts in this design, and a copy from version 0.7.0 keeps it |
+| **Pipes** | A page of open pipes, light or dark. They rise with your voice in rings and glow where it sounds; see below. A new copy starts in this design; an updated copy keeps the one it had |
+| **Sand** | Gold sand on a night plate, arranged by your voice, dark or light; see below |
 | **Chrome** | One word in polished chrome on a pale floor says what the app is doing: *speak.*, *listening*, *writing*, *written.* The pointer turns the light on the metal, and the floor glows red while the microphone is on |
 | **Departures** | A split-flap board. Your key, the state and your last dictation are set in flaps that turn over letter by letter; a lamp says *Your key*, *On air*, *One moment*, *Done* or *Attention* |
 | **Terminal** | An airport sign in emerald with white pictograms: your key in very large letters, a plate for each state and small signs for what the key does |
@@ -48,10 +49,29 @@ marks the one in use), or use **Design** in the tray menu, or **Settings → Out
 overlay and the tray icon change at once, and the choice is remembered. The design
 cannot be changed while a dictation is running.
 
-In Chrome, Departures and Terminal the last dictation on the home page is part of
+Pipes and Sand have a light and a dark page. **Light**, **Dark** and **Match
+Windows** stand under the designs in the same list, and in **Settings → Output →
+Appearance**. A new copy matches Windows and follows it when it changes.
+
+In Pipes, Chrome, Departures and Terminal the last dictation on the home page is part of
 the picture and cannot be selected there; **History** has the text to select and
 copy. If you turn off **Animation effects** in Windows, every design shows its
 states without animation.
+
+### The field of pipes
+
+This is the **Pipes** design. A whistle is an open pipe, and the page beside your
+key is made of them, seen from above.
+
+| What you do | What the pipes do |
+| --- | --- |
+| Nothing | Seven stand and glow in the middle; the others lie almost flat |
+| Hold your key and speak | Every sound starts in the middle and runs outwards as a ring; louder speech raises the pipes higher, and they glow |
+| Dictate hands-free | One ring of glowing pipes stays up for as long as the microphone is open |
+| Wait for the text | A slope of light runs over the field towards the words |
+| Finish | The field sinks but keeps the imprint of what you said until the next dictation |
+| Move the pointer over it | The pipes rise to meet it |
+| Something goes wrong | The seven in the middle turn red, and the words beside them say what happened |
 
 ### The plate of sand
 
@@ -204,7 +224,7 @@ another language ticked.
 ### The overlay
 
 The overlay is a small pill over your other windows. Each design has its own: a
-chrome capsule, a row of flaps, a green sign, or a dark pill with grains of sand.
+row of small openings that fill with your voice, a chrome capsule, a row of flaps, a green sign, or a dark pill with grains of sand.
 The words and their meaning are the same in all four.
 
 | Overlay | Meaning |
@@ -419,7 +439,7 @@ Double-click the tray icon to open the app. Right-click it to access its menu.
 | **Copy last transcript** / **Copy transcript** | Replace the clipboard with the selected transcript |
 | **Clear transcript** / **Clear all** | Remove all history entries |
 | **Settings** | Change settings while the app is not recording or processing |
-| **Design** | Choose Chrome, Departures, Terminal or Sand; see *Designs* |
+| **Design** | Choose Pipes, Chrome, Departures, Terminal or Sand, and light or dark; see *Designs* |
 | **Retry engine** | Start a fresh recognition worker after an engine error |
 | **Quit** | Stop the microphone, unregister shortcuts, restore the clipboard and speakers, and close |
 
@@ -471,7 +491,7 @@ A second launch controls the running copy instead of opening another one:
 | `Whistle.exe --cancel` | Cancel the current dictation |
 | `Whistle.exe` | Show the running app's window |
 
-`Whistle.exe --design chrome` (or `departures`, `terminal`, `sand`) starts the app
+`Whistle.exe --design chrome` (or `pipes`, `departures`, `terminal`, `sand`) starts the app
 in that design; it has no effect on a copy that is already running.
 
 In a source installation use `.\.venv\Scripts\python.exe -m whistle`
@@ -504,8 +524,8 @@ starts.
 | Output | After inserting | Off | Or Enter / Ctrl+Enter |
 | Output | Sound, volume | Off, Chime, 60 | Chime, Pop, Soft, or your own `data/sounds/custom-start.wav` and `custom-stop.wav` (16-bit PCM) |
 | Output | Recording overlay | Bottom | Bottom, top, beside the text cursor, or hidden |
-| Output | Design | Sand | Or Chrome, Departures, Terminal; see *Designs* |
-| Output | Appearance | Dark | Shown for the Sand design only: or light, or match Windows. In the light theme the plate shows dark sand on a pale ground; the overlay is dark in every theme |
+| Output | Design | Pipes | Or Chrome, Departures, Terminal, Sand; see *Designs* |
+| Output | Appearance | Match Windows | Shown for Pipes and Sand: or always light, or always dark. The overlay of Pipes follows it; the overlay of Sand is dark in every theme |
 | AI | AI clean-up and its options | Off | See *AI clean-up* |
 | Models | Downloads, **Use this model** | — | See *Choosing and downloading models* |
 | Advanced | History size, save history text | 5, off | See *History* |

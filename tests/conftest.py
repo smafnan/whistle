@@ -26,13 +26,14 @@ def no_real_downloads(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def sand_unless_asked():
+def sand_unless_asked(monkeypatch):
     """Every test starts in the sand design, the look that parts built without a controller have.
 
     The design in use is one value for the whole process; a test that chooses another
     must not change what the next test sees."""
     from whistle import designs, theme
 
+    monkeypatch.setattr(theme, "system_theme", lambda: "dark")  # whatever this PC is set to
     designs.use("sand")
     yield
     designs.use("sand")

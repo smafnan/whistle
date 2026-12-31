@@ -2486,11 +2486,11 @@ def test_a_new_copy_starts_in_the_default_design_and_the_command_line_can_choose
     from whistle import designs, theme
 
     controller = harness.build(design=None)
-    assert controller.settings.design == designs.DEFAULT == "sand" == controller.design.id == designs.active().id
+    assert controller.settings.design == designs.DEFAULT == "pipes" == controller.design.id == designs.active().id
     assert controller.palette == controller.design.palette("dark") == theme.active()
     assert harness.qt.styleSheet() == controller.design.stylesheet(controller.palette)
-    assert controller.window.scene is None and not controller.window.plate.isHidden()  # the window of 0.7.0
-    assert [name for name, action in controller.design_actions.items() if action.isChecked()] == ["sand"]
+    assert controller.window.scene is not None and controller.window.plate.isHidden()
+    assert [name for name, action in controller.design_actions.items() if action.isChecked()] == ["pipes"]
     other = harness.build(design="departures")
     assert other.settings.design == "departures" == other.design.id and other.window.scene is not None
     assert other.window.plate.isHidden()
@@ -2505,9 +2505,9 @@ def test_choosing_a_design_changes_the_window_the_pill_and_the_tray_and_is_remem
     window.set_onboarding(False)  # a new copy opens with the first-run guide; this is the everyday page
     assert controller.design.id == "sand" and window.scene is None
     assert [action.text().partition("\t")[0] for action in controller.design_menu.actions()] == \
-        [d.label for d in designs.every()]
+        [d.label for d in designs.every()] + ["", "Match Windows", "Light", "Dark"]
     said = window.status.text()
-    for name in ("chrome", "departures", "terminal"):
+    for name in ("pipes", "chrome", "departures", "terminal"):
         controller.choose_design(name)
         design = designs.get(name)
         assert controller.settings.design == name == controller.design.id == designs.active().id
@@ -2532,6 +2532,26 @@ def test_choosing_a_design_changes_the_window_the_pill_and_the_tray_and_is_remem
     assert controller.settings.design == "sand" and controller.design_actions["sand"].isChecked()
 
 
+def test_light_and_dark_are_in_the_design_menu_and_matching_windows_follows_it(harness, monkeypatch):
+    from whistle import designs, theme
+
+    controller = harness.build(design="pipes")
+    pipes, actions = designs.get("pipes"), controller.appearance_actions
+    assert controller.settings.theme == "system" and controller.palette is pipes.palette("dark")
+    assert actions["system"].isChecked() and all(action.isVisible() for action in actions.values())
+    monkeypatch.setattr(theme, "system_theme", lambda: "light")
+    controller._windows_appearance()  # Windows went to light
+    assert controller.palette is pipes.palette("light") is theme.active()
+    said = controller.window.status.text()
+    controller.choose_appearance("dark")
+    assert controller.settings.theme == "dark" and controller.palette is pipes.palette("dark")
+    assert actions["dark"].isChecked() and controller.window.status.text() == said
+    controller._windows_appearance()  # the user has chosen: Windows has no say
+    assert controller.palette is pipes.palette("dark")
+    controller.choose_design("chrome")  # one look only: nothing to choose
+    assert not any(action.isVisible() for action in actions.values())
+
+
 def test_the_design_cannot_change_in_the_middle_of_a_dictation(harness):
     controller = harness.build()
     window = controller.window
@@ -2547,7 +2567,7 @@ def test_the_design_cannot_change_in_the_middle_of_a_dictation(harness):
     assert controller.settings.design == "chrome" and window.scene is not None
 
 
-@pytest.mark.parametrize("name", ["chrome", "departures", "terminal"])
+@pytest.mark.parametrize("name", ["pipes", "chrome", "departures", "terminal"])
 def test_a_dictation_runs_through_every_state_in_every_design(harness, name):
     controller = harness.build(design=name)
     window, scene = controller.window, controller.window.scene

@@ -5,6 +5,7 @@ from PyInstaller.utils.hooks import collect_all, collect_data_files
 project = Path(SPECPATH)
 all_binaries = []
 all_datas = collect_data_files('_sounddevice_data')
+all_datas.append((str(project / 'src' / 'whistle' / 'assets'), 'whistle/assets'))  # a typeface and its licence
 all_hiddenimports = ['needle.agent.whistle', 'needle.agent.fetch', 'soxr', 'sounddevice', '_cffi_backend']
 for package in ('faster_whisper', 'ctranslate2', 'tokenizers', 'av', 'onnxruntime', 'onnx_asr',
                 'openvino', 'openvino_genai', 'openvino_tokenizers',

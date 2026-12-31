@@ -44,7 +44,7 @@ local pinned `models/` layout; use setup or the explicit download command.
 | `src/whistle/motion.py` | The frame clock and the springs every animation uses; switches motion off for tests and for Windows' reduced-motion setting |
 | `src/whistle/plate.py` | The plate of sand that fills the window: grain simulation, clearings for what stands on it, shapes the sand is asked to draw, and its widget |
 | `src/whistle/brand.py` | The mark of the Sand design (a W that is a standing wave, and a full stop): geometry, the three cuts by size, the icon |
-| `src/whistle/designs/` | The four designs. `base.py` says what a design is; `chrome.py`, `departures.py`, `terminal.py` and `sand.py` are the designs; `kit.py`, `marks.py` and `metal.py` hold what they share |
+| `src/whistle/designs/` | The five designs. `base.py` says what a design is; `pipes.py` (with its field in `pipework.py`), `chrome.py`, `departures.py`, `terminal.py` and `sand.py` are the designs; `kit.py`, `marks.py` and `metal.py` hold what they share |
 | `src/whistle/widgets.py` | Self-painted controls: buttons, checkboxes, the string that is the navigation and the tabs, key cap, counting numbers, history rows, page fade, title-bar tint |
 | `src/whistle/session.py` | State transitions, request identity, and stale-result rejection |
 | `src/whistle/audio.py` | Bounded microphone capture, resampling, silence handling, and segmentation |

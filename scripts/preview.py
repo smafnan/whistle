@@ -1,9 +1,10 @@
 """Render the documentation screenshots without opening a device or registering a shortcut.
 
 One picture of the home page for each design: docs/design-<name>.png. The design a new copy
-starts in is also written as docs/app-preview.png. Name designs to render only those:
-    $env:PYTHONPATH = "src"; .venv\\Scripts\\python.exe scripts\\preview.py [chrome departures terminal sand]
+starts in is also written as docs/app-preview.png, and Pipes also in light and while it listens. Name designs to render only those:
+    $env:PYTHONPATH = "src"; .venv\\Scripts\\python.exe scripts\\preview.py [pipes chrome departures terminal sand]
 """
+import math
 import os
 import sys
 import time
@@ -12,7 +13,7 @@ from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
-from PySide6.QtGui import QFont, QFontDatabase
+from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QApplication
 
 from whistle import designs, motion, theme
@@ -23,10 +24,12 @@ from whistle.ui import MainWindow
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 
 
-def render(application, name: str) -> Path:
+def render(application, name: str, appearance: str = "dark", live: bool = False) -> Path:
+    """The home page of a design; `live` shows it while somebody speaks."""
     design = designs.use(name)
-    palette = design.palette("dark")
+    palette = design.palette(appearance)
     theme.use(palette)
+    application.setFont(design.font())
     application.setStyleSheet(design.stylesheet(palette))
     clock = motion.clock()
     window = MainWindow()
@@ -53,7 +56,19 @@ def render(application, name: str) -> Path:
     for _ in range((9 if name == "sand" else 3) * 60):
         clock.advance(1 / 60)
         application.processEvents()
-    output = DOCS / f"design-{name}.png"
+    if live:
+        window.show_activity("listening")
+        window.show_status("Listening — let go to finish.")
+        window.preview_button.setText("Stop recording")
+        window.preview_button.setProperty("stop", True)
+        window.cancel_button.setEnabled(True)
+        window.refresh()
+        for step in range(132):  # two seconds of a voice
+            now = step / 60
+            window.show_level(0.62 + 0.3 * math.sin(now * 9) * math.sin(now * 3.1))
+            clock.advance(1 / 60)
+            application.processEvents()
+    output = DOCS / f"design-{name}{'-live' if live else ''}{'-light' if appearance == 'light' else ''}.png"
     window.grab().save(str(output))
     window.quitting = True
     window.close()
@@ -68,7 +83,6 @@ def main():
         font = Path("C:/Windows/Fonts") / file
         if font.exists():
             QFontDatabase.addApplicationFont(str(font))
-    application.setFont(QFont(["Segoe UI Variable Text", "Segoe UI"], 10))
     clock = motion.clock()
     clock.enabled = clock.manual = True  # animate by hand: the pictures show the window as it looks in use
     for name in sys.argv[1:] or designs.ORDER:
@@ -78,6 +92,9 @@ def main():
             preview = DOCS / "app-preview.png"
             preview.write_bytes(output.read_bytes())
             print(preview)
+        if name == "pipes":  # the design with a light and a dark page, and at its best while it hears a voice
+            print(render(application, name, "light"))
+            print(render(application, name, "dark", live=True))
 
 
 if __name__ == "__main__":

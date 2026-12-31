@@ -185,7 +185,7 @@ def test_theme_follows_the_setting_and_windows(monkeypatch):
     monkeypatch.setattr(theme, "system_theme", lambda: "dark")
     assert theme.palette_for("system") is theme.DARK
     assert theme.system_theme() in ("light", "dark")
-    assert Settings().theme == "dark" and theme.palette_for(Settings().theme) is theme.DARK  # the look it is known by
+    assert Settings().theme == "system"  # a new copy looks as Windows does
 
 
 def test_style_sheets_use_only_palette_colours():

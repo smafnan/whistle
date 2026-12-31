@@ -179,6 +179,16 @@ class TrayApplication(QObject):
             action.triggered.connect(lambda _checked=False, name=design.id: self.choose_design(name))
             choices.addAction(action)
             self.design_actions[design.id] = action
+        self.design_menu.addSeparator()
+        self.appearance_actions = {}
+        appearances = QActionGroup(self.design_menu)
+        for words, name in (("Match Windows", "system"), ("Light", "light"), ("Dark", "dark")):
+            action = self.design_menu.addAction(words)
+            action.setCheckable(True)
+            action.triggered.connect(lambda _checked=False, name=name: self.choose_appearance(name))
+            appearances.addAction(action)
+            self.appearance_actions[name] = action
+        self.application.styleHints().colorSchemeChanged.connect(self._windows_appearance)
         self.design_menu.setToolTipsVisible(True)
         self.menu.insertMenu(self.retry_action, self.design_menu)
         self._sync_design_menu()
@@ -328,6 +338,7 @@ class TrayApplication(QObject):
         self.design = designs.use(self.settings.design)
         self.palette = self.design.palette(self.settings.theme)
         theme.use(self.palette)
+        self.application.setFont(self.design.font())
         self.application.setStyleSheet(self.design.stylesheet(self.palette))
 
     def choose_design(self, name: str) -> None:
@@ -340,8 +351,28 @@ class TrayApplication(QObject):
                 self.set_status(said)  # a new look is no news about dictation: the sentence stays
         self._sync_design_menu()
 
+    def choose_appearance(self, name: str) -> None:
+        """Light, dark or as Windows is, for the designs that have both. Not while a dictation is running."""
+        busy = self.session.state in (State.RECORDING, State.PROCESSING)
+        if name in self.appearance_actions and name != self.settings.theme and not busy:
+            said = self._said
+            self._apply_settings(replace(self.settings, theme=name))
+            if self.settings.theme == name:
+                self.set_status(said)
+        self._sync_design_menu()
+
+    def _windows_appearance(self, *_args) -> None:
+        """Windows went from light to dark or back; the app goes along where it was told to match."""
+        if self.settings.theme == "system" and self.design.palette("system") != self.palette:
+            self._wear()
+            self.window.apply_settings(self.settings)
+            self.indicator.update()
+
     def _sync_design_menu(self) -> None:
         mark_design_actions(self.design_actions, self.settings.design)
+        for name, action in self.appearance_actions.items():
+            action.setChecked(name == self.settings.theme)
+            action.setVisible(self.design.appearances)  # the other designs have one look each
 
     def _show_design_menu(self) -> None:
         button = self.window.design_button

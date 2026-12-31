@@ -2,24 +2,40 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QGuiApplication, QPainter, QPainterPath, QPen
 
 UI = "Segoe UI Variable Text"
 DISPLAY = "Segoe UI Variable Display"
 BLACK = "Segoe UI Black"
 DIN = "Bahnschrift"
+FIGTREE = "Figtree"  # comes with the app, under the SIL Open Font License (assets/)
+FIGTREE_FILE = Path(__file__).resolve().parents[1] / "assets" / "Figtree.ttf"
 ELLIPSIS = "…"
+
+
+def load_figtree() -> bool:
+    """Make Figtree known to Qt. Without the file, or before there is an application, Segoe UI stands in."""
+    if QGuiApplication.instance() is None:
+        return False
+    return FIGTREE in QFontDatabase.families() or (
+        FIGTREE_FILE.is_file() and QFontDatabase.addApplicationFont(str(FIGTREE_FILE)) >= 0)
 
 
 @lru_cache(maxsize=256)
 def _font(family: str, pixels: int, weight: int, width: float | None, spacing: float) -> QFont:
-    font = QFont([family, "Segoe UI"])
+    if family == FIGTREE:
+        load_figtree()
+        font = QFont([family, UI, "Segoe UI"])
+        font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)  # letters keep the spacing they were drawn with
+    else:
+        font = QFont([family, "Segoe UI"])
     font.setPixelSize(max(1, pixels))
     font.setWeight(QFont.Weight(min(900, max(100, weight))))
     try:  # the in-between weights and widths of the variable fonts, where the font has them
-        if family == DIN or family.startswith("Segoe UI Variable"):
+        if family in (DIN, FIGTREE) or family.startswith("Segoe UI Variable"):
             font.setVariableAxis(QFont.Tag("wght"), float(weight))
         if width is not None:
             font.setVariableAxis(QFont.Tag("wdth"), float(width))

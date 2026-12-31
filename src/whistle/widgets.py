@@ -39,7 +39,7 @@ def faded(colour: QColor | str, alpha: float) -> QColor:
 
 def display_font(pixels: float, weight: float) -> QFont:
     """Bahnschrift at any weight between light (300) and bold (700); the weight can be animated."""
-    font = QFont(theme.DISPLAY_FAMILIES)
+    font = QFont(list(designs.active().families) or theme.DISPLAY_FAMILIES)
     font.setPixelSize(max(1, round(pixels)))
     font.setWeight(QFont.Weight.Light if weight < 350 else QFont.Weight.Normal if weight < 500
                    else QFont.Weight.DemiBold if weight < 650 else QFont.Weight.Bold)
@@ -264,6 +264,7 @@ class StringNav(QWidget):
         self._places: list[StringNote] = []
         self._plucked: dict[StringNote, Spring] = {}
         self._placed = False
+        self.start = self.lead = 0
         self._time = 0.0
         self._motion = Motion(self, at=Spring(0.0, 150, 15), span=Spring(60.0, 150, 17), stir=Spring(0.0, 38, 7))
 
@@ -344,7 +345,9 @@ class StringNav(QWidget):
         look = None if self._packed else designs.active().nav
         column, margin = (self.WIDTH, 22) if look is None else (look.column, look.margin)
         side = max(margin, (self.width() - column) // 2) if column else margin
-        self._row.setContentsMargins(side, 0, side, 0)
+        self.start = side  # where the bar's words begin; the app's own name stands there if the design draws it
+        self.lead = look.lead if look is not None else 0
+        self._row.setContentsMargins(side + self.lead, 0, side, 0)
         self._row.activate()
 
     def restyle(self) -> None:

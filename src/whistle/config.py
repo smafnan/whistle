@@ -21,7 +21,7 @@ DOUBLE_TAP_SECONDS = 0.45  # after a tap is released, how long a second press st
 SOUND_THEMES = {"chime", "pop", "soft", "custom"}
 OVERLAY_POSITIONS = {"caret", "bottom", "top", "off"}  # caret: beside the text cursor when it is known
 THEMES = {"system", "light", "dark"}
-DESIGNS = {"chrome", "departures", "terminal", "sand"}  # designs/ has one module for each
+DESIGNS = {"pipes", "chrome", "departures", "terminal", "sand"}  # designs/ has one module for each
 # type: simulated typing, never the clipboard. paste*: clipboard plus a paste keystroke, then the
 # clipboard is restored. copy: the text is only placed on the clipboard for you to paste.
 INSERT_METHODS = {"type", "paste", "paste_shift_insert", "paste_ctrl_shift_v", "copy"}
@@ -55,8 +55,8 @@ class Settings:
     sound_theme: str = "chime"
     sound_volume: int = 60
     overlay: str = "bottom"
-    theme: str = "dark"  # "dark", "light", or "system" to follow Windows; for the designs that have both
-    design: str = "sand"  # how the window, the pill and the tray icon look
+    theme: str = "system"  # "dark", "light", or "system" to follow Windows; for the designs that have both
+    design: str = "pipes"  # how the window, the pill and the tray icon look
     onboarded: bool = False  # the first-run guide has been finished or skipped
     # The app picked the speech model on first start and it has not run on this computer yet;
     # until it has, a model that cannot load here is replaced by the next best one.

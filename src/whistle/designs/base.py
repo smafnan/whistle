@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from PySide6.QtCore import QEvent, QRectF, QSize, Qt
-from PySide6.QtGui import QIcon, QPainter, QPixmap
+from PySide6.QtGui import QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QWidget
 
 from .. import theme
@@ -189,6 +189,7 @@ class NavLook:
 
     column = 1120   # the names keep to this width in the middle of a very wide window; 0: they run to the edges
     margin = 22     # what stays free at each end of the bar
+    lead = 0        # room before the first name, for the design to draw the app's own name in
 
     def paint_bar(self, painter: QPainter, nav: QWidget, at: float, span: float) -> None:
         """`at` and `span`: the middle and the width of the place on show, as they move there."""
@@ -207,6 +208,7 @@ class Design:
     appearances = False        # True: it has a light and a dark palette (Settings > Appearance)
     nav: NavLook | None = None
     pill: PillLook | None = None
+    families: tuple[str, ...] = ()  # the typeface of the controls that paint their own words; (): the usual one
     FOOT = 0                   # height of the footer it paints under the first-run guide; 0: the window's words
 
     def paint_foot(self, painter: QPainter, rect: QRectF, facts: Facts) -> None:
@@ -214,6 +216,10 @@ class Design:
 
     def palette(self, appearance: str = "dark") -> theme.Palette:
         raise NotImplementedError
+
+    def font(self) -> QFont:
+        """The application's font while this design is on; the style sheet sets its size."""
+        return QFont("Segoe UI", 9)  # what Windows gives an application
 
     def stylesheet(self, palette: theme.Palette) -> str:
         return theme.stylesheet(palette)
@@ -250,4 +256,9 @@ class Design:
         return False
 
     def paint_keycap(self, painter: QPainter, key, down: float, hover: float) -> bool:
+        return False
+
+    def paint_meter(self, painter: QPainter, rect: QRectF, mode: str, level: float, clipping: bool, phase: float,
+                    tick: float) -> bool:
+        """Draw the level row of a dialog (see `PillFacts` for the values) and say True, or say False."""
         return False

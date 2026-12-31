@@ -4,6 +4,31 @@ Changes to Whistle are recorded here; until 0.6.0 the app was called Whistle
 Dictation, and the entries of those versions keep that name. Versions follow semantic
 versioning; the 0.x series is an early release while desktop compatibility is evaluated.
 
+## [0.9.0] — 2026-12-31
+
+A new design, and a new face for the app: Whistle now opens in **Pipes**.
+
+### Added
+
+- **Pipes, a fifth design.** A whistle is an open pipe, and the page beside your key is
+  a field of them. Each sound starts in the middle and runs outwards as a ring of
+  rising pipes that glow from inside; after a dictation the page keeps its imprint
+  until the next one. It has a light and a dark page, its own floating pill, typeface
+  (Figtree, bundled) and mark: five pipes that write a W.
+- **Light, Dark and Match Windows in the Design menu**, for the designs that have both
+  (Pipes and Sand). On *Match Windows* the app now follows while it is running.
+
+### Changed
+
+- A new copy starts in Pipes and matches Windows' light or dark setting. An updated copy
+  keeps its design and appearance: choose **Design → Pipes** to change.
+- The program icon and the pictures of the Setup program show the new mark.
+- In Settings a long entry in a drop-down no longer makes the page wider than the
+  window, and names stand level with their fields.
+
+Chrome, Departures, Terminal and Sand are still there, and dictation, the speech models
+and the settings file work as in 0.8.2.
+
 ## [0.8.2] — 2026-12-24
 
 A graphics driver that is slow once no longer costs a new copy its best model, and

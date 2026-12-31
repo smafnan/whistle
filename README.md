@@ -15,20 +15,23 @@ Whisper large-v3-turbo runs on an Intel GPU or on the CPU, and Parakeet (several
 times faster on a CPU), Whisper small (which can translate) and the compact Cactus
 Whistle model are available in Settings.
 
-**Version 0.8.2 · Experimental · Windows AMD64**
+**Version 0.9.0 · Experimental · Windows AMD64**
 
 Download the Windows release from the **Releases** page of this repository
 · [User guide](docs/USER_GUIDE.md)
 · [Report a problem](docs/TROUBLESHOOTING.md#report-a-problem)
 
-![Whistle in the Sand design: gold sand on a night plate](docs/app-preview.png)
+![Whistle in the Pipes design while it listens: a field of open pipes rises in rings and glows](docs/design-pipes-live.png)
 
-Four designs come with the app. A new copy starts in **Sand**, shown above, and
-**Design** in the window switches to the other three:
+Five designs come with the app. A new copy starts in **Pipes**, shown above while it
+listens and below in light. **Design** in the window switches between light and dark
+and to the other four:
 
-| Chrome | Departures | Terminal |
-| --- | --- | --- |
-| ![Chrome: one word in polished chrome](docs/design-chrome.png) | ![Departures: a split-flap board](docs/design-departures.png) | ![Terminal: an airport sign in emerald](docs/design-terminal.png) |
+![Pipes in light: the page at rest, with the key and the last dictation](docs/design-pipes-light.png)
+
+| Chrome | Departures | Terminal | Sand |
+| --- | --- | --- | --- |
+| ![Chrome: one word in polished chrome](docs/design-chrome.png) | ![Departures: a split-flap board](docs/design-departures.png) | ![Terminal: an airport sign in emerald](docs/design-terminal.png) | ![Sand: gold sand on a night plate](docs/design-sand.png) |
 
 ## What it does
 
@@ -44,9 +47,10 @@ Four designs come with the app. A new copy starts in **Sand**, shown above, and
   live level, warns about a quiet or clipping microphone, and never takes focus.
 - **Quick check**: tests your key, the microphone, and typing and pasting into a text
   field, and tells you which works on your PC.
-- Four designs, each with its own window, pill, tray icon and mark: **Sand** (gold
-  sand on a night plate, arranged by your voice, in dark or light), in which a new
-  copy starts, **Chrome** (one word in polished chrome says what the app is doing),
+- Five designs, each with its own window, pill, tray icon and mark: **Pipes** (your
+  voice raises a field of open pipes in rings, and they glow where it sounds; light
+  or dark), in which a new copy starts, **Sand** (gold sand on a night plate,
+  arranged by your voice; light or dark), **Chrome** (one word in polished chrome says what the app is doing),
   **Departures** (a split-flap board that turns your words over letter by letter)
   and **Terminal** (an airport sign in emerald). A first-run guide; local
   statistics (numbers only).
@@ -237,7 +241,7 @@ before copying after partial delivery.
 
 The initial build passed **156 automated tests and 19 subtests**, native model
 diagnostics, synthetic speech recognition, and source/portable startup checks.
-Version 0.8.2 passes **763 automated tests and 19 subtests** from source. A
+Version 0.9.0 passes **786 automated tests and 19 subtests** from source. A
 packaged copy of version 0.8.1 passed the doctor and the offscreen start test in
 each of the four designs, downloaded Cohere Transcribe 2 with its own downloader
 and loaded it. The release ZIP of version 0.6.0 was unpacked into an

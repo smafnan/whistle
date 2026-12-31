@@ -98,7 +98,7 @@ The source project includes detailed architecture, acceptance checks, setup/buil
 scripts, and measured validation. Start with **docs/USER_GUIDE.md**
 and **docs/TROUBLESHOOTING.md**. The bundle also includes
 **docs/ARCHITECTURE.md**, **docs/ACCEPTANCE.md**, **docs/VALIDATION.md**,
-**docs/app-preview.png** and a picture of each of the four designs
+**docs/app-preview.png** and a picture of each of the five designs
 (**docs/design-chrome.png** and so on).
 
 The initial build has automated and synthetic-speech validation. Your live microphone

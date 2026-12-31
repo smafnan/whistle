@@ -72,13 +72,43 @@ one piece. The controller was run offscreen with the real download process to th
 finished, verified model and the switch, and a packaged build downloaded the model
 from its command line and loaded it; the changelog has the details.
 
-## Four designs (0.8.0) — 23 December 2026
+## The Pipes design (0.9.0) — 31 December 2026
 
-**One window, four looks.** There is still one `MainWindow`, one overlay
+`designs/pipes.py` is the design and `designs/pipework.py` its material: the field,
+the small row of openings in the pill and in dialogs, and the mark.
+
+**The field.** `Field.lay` packs round pipes over an area, one of them exactly in the
+middle, and asks `free(x, y)` how far each may rise, which is 0 under words. Every
+frame the scene works out for the whole field (numpy) how high and how warm each pipe
+wants to be, and `Field.move` brings it a share of the way. The voice is kept as sixty
+samples a second; a pipe takes the sample that left the middle when the ring now
+passing it did, so sound runs outwards at one speed. When a dictation ends, that
+landscape is kept as the imprint, lower and cold.
+
+**Drawing.** `PipePictures` draws a pipe once for each height in screen pixels and each
+of twelve steps of glow; a frame only copies them, back to front. A low pipe is faded
+as a finished picture, so its parts do not show through each other. The clock stops
+when nothing moves or the window is hidden.
+
+**Typeface.** Figtree is bundled in `src/whistle/assets/` with its licence and loaded by
+`kit.load_figtree` when the design first asks for it. `Design.font` gives the
+application font and `Design.families` the face of the controls that paint themselves.
+
+**Light and dark.** `Settings.theme` now starts as `system`. The Design menu holds the
+three choices for designs with `appearances`, and the controller follows Windows while
+it is on *Match Windows*.
+
+**The name.** `NavLook.lead` reserves room before the first name of the navigation;
+Pipes draws the mark and *Whistle* there. `Design.paint_meter` lets a design draw the
+level row of the dialogs.
+
+## The designs and what they replace (0.8.0) — 23 December 2026
+
+**One window, several looks.** There is still one `MainWindow`, one overlay
 (`Indicator`), one Settings dialog and one controller. What changes with the design
 is who paints. `designs.use(name)` chooses a `Design` and `designs.active()` is
 what the window, the pill, the buttons, the key and the navigation ask when they
-paint or measure themselves. The setting is `Settings.design` (`chrome`,
+paint or measure themselves. The setting is `Settings.design` (`pipes`, `chrome`,
 `departures`, `terminal` or `sand`; a new copy starts in `designs.DEFAULT`).
 
 **What a design gives** (`designs/base.py`). A palette and a style sheet for the
@@ -142,7 +172,7 @@ from them, which is what a recolouring would change. A stopped engine has a
 field of its own (`HALT`), as sign systems keep one colour for warnings.
 
 **Motion.** Every design animates on the shared clock (`motion.py`), so Windows'
-*Animation effects* setting and `WHISTLE_MOTION=off` stop all four the same way,
+*Animation effects* setting and `WHISTLE_MOTION=off` stop all of them the same way,
 and each shows its settled state.
 
 **Marks and icons.** Each design draws its own mark at the icon sizes in

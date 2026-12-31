@@ -1,4 +1,4 @@
-"""The four designs: what each must give, and that one window and one pill can wear any of them.
+"""The five designs: what each must give, and that one window and one pill can wear any of them.
 
 Nothing here opens a device. A paint handler that fails makes `grab()` raise, so grabbing
 a widget in every state is a test that it can be drawn.
@@ -11,16 +11,17 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 from dataclasses import replace  # noqa: E402
 
+import numpy as np  # noqa: E402
 import pytest  # noqa: E402
-from PySide6.QtCore import QRect  # noqa: E402
-from PySide6.QtGui import QColor  # noqa: E402
+from PySide6.QtCore import QPointF, QRect, QRectF  # noqa: E402
+from PySide6.QtGui import QColor, QFontInfo  # noqa: E402
 from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 
-from whistle import config, designs, theme, ui, widgets  # noqa: E402
+from whistle import config, designs, motion, theme, ui, widgets  # noqa: E402
 from whistle.config import ConfigError, Settings  # noqa: E402
-from whistle.designs import base  # noqa: E402
+from whistle.designs import base, kit, pipes, pipework  # noqa: E402
 
-NEW = ("chrome", "departures", "terminal")
+NEW = ("pipes", "chrome", "departures", "terminal")
 LONG = ("Könnten Sie mir bitte bis morgen Nachmittag die unterschriebenen Unterlagen für die Straßenbauverwaltung "
         "schicken, damit wir den Antrag rechtzeitig einreichen können? Falls etwas fehlt, rufen Sie mich einfach an, "
         "dann klären wir das gleich am Telefon und verlieren keine weitere Zeit damit.")
@@ -69,19 +70,18 @@ def close(window) -> None:
 # ---- the list ----------------------------------------------------------------------------------
 
 
-def test_four_designs_and_the_sand_design_is_the_default():
-    assert designs.ORDER == ("chrome", "departures", "terminal", "sand") and set(designs.ORDER) == config.DESIGNS
-    assert designs.DEFAULT == "sand" == Settings().design
+def test_five_designs_and_pipes_is_the_default():
+    assert designs.ORDER == ("pipes", "chrome", "departures", "terminal", "sand") and set(designs.ORDER) == config.DESIGNS
+    assert designs.DEFAULT == "pipes" == Settings().design
     every = designs.every()
     assert [design.id for design in every] == list(designs.ORDER)
-    assert len({design.label for design in every}) == 4 and all(design.label and design.blurb for design in every)
+    assert len({design.label for design in every}) == 5 and all(design.label and design.blurb for design in every)
     assert designs.get("no-such-design") is designs.get(designs.DEFAULT)
-    # Dark and light belong to the sand design; the others have one look each.
-    assert [design.id for design in every if design.appearances] == ["sand"]
+    assert [design.id for design in every if design.appearances] == ["pipes", "sand"]  # the others have one look each
     assert designs.get("sand").palette("light") is theme.LIGHT and designs.get("sand").palette("dark") is theme.DARK
     for name in NEW:
         design = designs.get(name)
-        assert design.palette("light") == design.palette("dark")
+        assert (design.palette("light") != design.palette("dark")) == design.appearances
         assert design.pill is not None and design.nav is not None
 
 
@@ -105,7 +105,8 @@ def test_the_design_is_a_setting_with_listed_values(tmp_path):
 
 # ---- colours -----------------------------------------------------------------------------------
 
-PALETTES = [("sand-dark", theme.DARK), ("sand-light", theme.LIGHT)] + [(name, None) for name in NEW]
+PALETTES = [("sand-dark", theme.DARK), ("sand-light", theme.LIGHT), ("pipes-light", pipes.LIGHT)] + [
+    (name, None) for name in NEW]
 
 
 @pytest.mark.parametrize("name, palette", PALETTES, ids=[name for name, _ in PALETTES])
@@ -436,11 +437,11 @@ def test_settings_offer_the_designs_and_appearance_only_where_there_is_one(appli
         assert [box.itemData(index) for index in range(box.count())] == list(designs.ORDER)
         assert [box.itemText(index) for index in range(box.count())] == [d.label for d in designs.every()]
         assert box.currentData() == name == dialog.collect().design
-        assert dialog._look_form.isRowVisible(dialog.theme) == (name == "sand")  # dark and light belong to Sand
+        assert dialog._look_form.isRowVisible(dialog.theme) == designs.get(name).appearances
         other = "sand" if name != "sand" else "chrome"
         box.setCurrentIndex(box.findData(other))
         assert dialog.collect().design == other
-        assert dialog._look_form.isRowVisible(dialog.theme) == (other == "sand")
+        assert dialog._look_form.isRowVisible(dialog.theme) == designs.get(other).appearances
         for index in range(dialog.tabs.count()):
             dialog.tabs.setCurrentIndex(index)
             assert not dialog.grab().toImage().isNull()
@@ -489,7 +490,7 @@ def test_under_the_first_run_guide_a_design_draws_its_own_last_line(application,
         assert not window.foot.isVisible()  # on the home page a scene is the whole page, and sand has its words
         window.set_onboarding(True)
         application.processEvents()
-        if design.appearances:  # sand: the window's own words, as before
+        if name == "sand":  # the window's own words, as before
             assert design.FOOT == 0 and not window.foot.isVisible() and window.foot_words.isVisible()
         else:
             assert design.FOOT >= 36 and window.foot.isVisible() and not window.foot_words.isVisible()
@@ -543,7 +544,8 @@ def test_the_names_of_the_bar_keep_to_the_column_of_the_design(application, dres
         look = design.nav
         column, margin = (bar.WIDTH, 22) if look is None else (look.column, look.margin)
         side = max(margin, (1700 - column) // 2) if column else margin
-        assert first.geometry().left() == side and last.geometry().right() == 1700 - side - 1
+        side_of_names = side + (look.lead if look is not None else 0)
+        assert first.geometry().left() == side_of_names and last.geometry().right() == 1700 - side - 1
     finally:
         bar.close()
         bar.deleteLater()
@@ -567,9 +569,9 @@ def test_the_level_row_of_a_dialog_wears_the_design(application, dressed, name):
     design = dressed(name)
     meter = ui._dialog_meter()
     try:
-        ground = theme.DARK if design.appearances else theme.active()  # sand keeps its night row in both themes
+        ground = theme.DARK if name == "sand" else theme.active()  # sand keeps its night row in both themes
         assert meter.rest == QColor(ground.border_strong) and meter.color == QColor(ground.accent)
-        assert contrast(ground.accent, theme.active().window) >= 3.0 or design.appearances
+        assert contrast(ground.accent, theme.active().window) >= 3.0 or design.id == "sand"
         meter.set_level(0.5, clipping=True)
         meter.grab()
     finally:
@@ -613,3 +615,97 @@ def test_on_a_real_screen_chrome_casts_its_words_in_the_background(application, 
         assert set(scene._metals) <= {"writing"}
     finally:
         close(window)
+
+
+# ---- Pipes: the voice raises the page ----------------------------------------------------------
+
+
+@pytest.fixture
+def moving(monkeypatch):
+    """A clock with animation on that only moves when the test advances it."""
+    clock = motion.Clock()
+    clock.enabled = clock.manual = True
+    monkeypatch.setattr(motion, "_clock", clock)
+    return clock
+
+
+def run(clock, seconds: float, each=lambda: None) -> None:
+    for _ in range(round(seconds * 60)):
+        each()
+        clock.advance(1 / 60)
+
+
+def laid(free=lambda x, y: np.ones(len(x))) -> pipework.Field:
+    field = pipework.Field()
+    field.lay(QRectF(0, 0, 600, 400), QPointF(300, 200), free)
+    return field
+
+
+def test_the_typeface_of_pipes_comes_with_the_app(application):
+    assert kit.FIGTREE_FILE.is_file() and list(kit.FIGTREE_FILE.parent.glob("*OFL*"))  # and so does its licence
+    assert kit.load_figtree() and QFontInfo(kit.font(kit.FIGTREE, 16)).family() == kit.FIGTREE
+    assert QFontInfo(designs.get("pipes").font()).family() == kit.FIGTREE
+
+
+def test_pipes_fill_the_area_evenly_and_none_rises_where_words_stand():
+    field = laid()
+    near = np.sort(field.far)
+    assert near[0] == pytest.approx(0) and near[1:7] == pytest.approx([pipework.PITCH_X] * 6)
+    field = laid(lambda x, y: pipework.smooth((x - 300) / 100))
+    field.move(np.full(len(field.x), 40.0), np.ones(len(field.x)), 1.0)
+    assert field.x.min() > 300 and field.height[field.x < 320].max() < 5
+    assert field.height[field.x > 420].min() == pytest.approx(40)
+
+
+@pytest.mark.parametrize("look", ["light", "dark"])
+def test_a_sounding_pipe_shines_and_a_pipe_in_trouble_is_red(application, look):
+    pictures = pipework.PipePictures(designs.get("pipes").palette(look), 1.0)
+    at = (round(pictures.side / 2), round(pictures.above))  # the middle of its mouth
+    silent, sounding, bad = (pictures.get(30, glow, wrong).toImage().pixelColor(*at)
+                             for glow, wrong in ((0, False), (pipework.GLOWS - 1, False), (pipework.GLOWS - 1, True)))
+    assert sounding.lightnessF() > silent.lightnessF() + 0.1 and sounding.blue() > sounding.red()
+    assert bad.red() > bad.blue() and pictures.get(30, 0, False) is pictures.get(30, 0, False)  # drawn once
+
+
+def test_the_voice_raises_the_pipes_in_waves_and_leaves_its_imprint(application, dressed, moving):
+    dressed("pipes")
+    window = home_window(application)
+    try:
+        scene = window.scene
+        run(moving, 3.0)
+        before = scene.field.height.copy()
+        assert not moving.busy  # nothing runs while the window rests
+        window.show_activity("listening")
+        run(moving, 1.5, lambda: window.show_level(0.1))  # a quiet room
+        ring = (scene.field.far > 40) & (scene.field.free > 0.9)
+        near, far = ring & (scene.field.far < 80), ring & (scene.field.far > 150)
+        assert scene.field.height[ring].max() < 1.0
+        run(moving, 0.25, lambda: window.show_level(0.85))  # a word starts in the middle
+        assert scene.field.height[near].max() > 15 > 1.0 > scene.field.height[far].max()
+        run(moving, 0.6, lambda: window.show_level(0.1))  # and moves out
+        assert scene.field.height[far].max() > 5 > scene.field.height[near].max()
+        for state in ("working", "done", "idle"):
+            window.show_activity(state)
+        run(moving, 4.0)
+        assert not np.allclose(scene.field.height, before, atol=1.0) and not moving.busy
+        window.show_activity("listening")
+        run(moving, 0.2)
+        assert moving.busy
+        window.hide()
+        run(moving, 0.2)
+        assert not moving.busy
+    finally:
+        close(window)
+
+
+def test_the_bar_has_room_for_the_name_only_in_the_window_of_pipes(application, dressed):
+    dressed("pipes")
+    bar, tabs = widgets.StringNav(), widgets.StringNav(packed=True)
+    for nav in (bar, tabs):
+        nav.add_place("Home")
+        nav.resize(820, nav.HEIGHT)
+        nav.restyle()
+    assert bar.lead > 100 and tabs.lead == 0
+    dressed("sand")
+    bar.restyle()
+    assert bar.lead == 0

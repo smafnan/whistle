@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--doctor", action="store_true", help="Check native engine and microphone devices")
     parser.add_argument("--hidden", action="store_true", help="Start in the tray")
     parser.add_argument("--hotkey", help="Override the shortcut for this launch")
-    parser.add_argument("--design", choices=("chrome", "departures", "terminal", "sand"),
+    parser.add_argument("--design", choices=("pipes", "chrome", "departures", "terminal", "sand"),
                         help="Wear this design for this launch")
     parser.add_argument("--smoke-test", action="store_true", help="Offscreen UI/engine test, never record or insert")
     parser.add_argument("--transcribe", type=Path, help="Transcribe a WAV file to stdout without inserting")

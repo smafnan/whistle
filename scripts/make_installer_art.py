@@ -1,7 +1,7 @@
 """Write the two pictures of the Setup program (installer/Whistle.iss) from the drawing the app uses itself.
 
-The tall picture stands on the last page of Setup: the sand mark on the night plate of the
-Sand design, with the name under it. The small one stands at the top right of every other
+The tall picture stands on the last page of Setup: the mark, the name and the field of the
+Pipes design. The small one stands at the top right of every other
 page: the icon of the design a new copy starts in. Each is written at three sizes, for
 screens set to 100 %, 150 % and 200 %.
 
@@ -15,11 +15,12 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication, QImage, QLinearGradient, QPainter
+import numpy as np
+from PySide6.QtCore import QPointF, QRectF
+from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
-from whistle import brand, designs
-from whistle.theme import DISPLAY_FAMILIES
+from whistle import designs
+from whistle.designs import kit, pipes, pipework
 
 TALL = (164, 314)  # what Inno Setup shows at 100 %
 SMALL = 55
@@ -27,27 +28,22 @@ SCALES = (1.0, 1.5, 2.0)
 
 
 def tall(scale: float) -> QImage:
-    width, height = round(TALL[0] * scale), round(TALL[1] * scale)
-    image = QImage(width, height, QImage.Format.Format_RGB888)
+    """The mark and the name on graphite, and under them the pipes with a sound going through the middle."""
+    width, height = TALL
+    image = QImage(round(width * scale), round(height * scale), QImage.Format.Format_RGB888)
     painter = QPainter(image)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-    ground = QLinearGradient(0, 0, 0, height)
-    ground.setColorAt(0.0, QColor(brand.NIGHT_TOP))
-    ground.setColorAt(1.0, QColor(brand.NIGHT_BOTTOM))
-    painter.fillRect(0, 0, width, height, ground)
-    # The letter and its stop reach from 10.5 to about 53 of the mark's 64 units: a little
-    # left of the middle of its square, so the square is moved right by that much.
-    side = 132 * scale
-    brand.paint_sand_mark(painter, QRectF((width - side) / 2 + 0.3 * scale, 58 * scale, side, side))
-    font = QFont()
-    font.setFamilies(DISPLAY_FAMILIES)
-    font.setPixelSize(round(26 * scale))
-    font.setWeight(QFont.Weight.Light)
-    painter.setFont(font)
-    painter.setPen(QColor(brand.GOLD_HOT))
-    painter.drawText(QRectF(0, 178 * scale, width, 40 * scale),
-                     Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter, "Whistle")
+    painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing)
+    painter.scale(scale, scale)
+    painter.fillRect(0, 0, width, height, QColor(pipes.DARK.window))
+    field = pipework.Field()
+    field.lay(QRectF(-20, 150, width + 40, height - 130), QPointF(width / 2, 262),
+              lambda x, y: pipework.smooth((y - 165) / 60))
+    wave = np.exp(-field.far / 60) * (0.5 + 0.5 * np.cos(field.far / 14.0))
+    field.move(8 + 40 * wave, wave ** 0.8, 1.0)
+    painter.drawPixmap(field.area.topLeft(), field.seams(pipes.DARK, scale))
+    field.paint(painter, pipework.PipePictures(pipes.DARK, scale))
+    pipework.paint_pipes(painter, QRectF(width / 2 - 26, 38, 52, 52), "#E9F9FD", "#00A6CB", pixels=64, fill=True)
+    kit.text(painter, width / 2, 126, "Whistle", kit.font(kit.FIGTREE, 27, 700, spacing=-0.4), pipes.DARK.text, "c")
     painter.end()
     return image
 
@@ -68,11 +64,6 @@ def main() -> None:
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
     application = QGuiApplication([])  # painting needs one; kept until the pictures are written
-    # The offscreen platform knows no fonts by itself.
-    for file in ("bahnschrift.ttf", "SegUIVar.ttf", "segoeui.ttf"):
-        font = Path("C:/Windows/Fonts") / file
-        if font.exists():
-            QFontDatabase.addApplicationFont(str(font))
     for scale in SCALES:
         percent = round(scale * 100)
         for name, image in ((f"wizard-{percent}.bmp", tall(scale)), (f"wizard-small-{percent}.bmp", small(scale))):

@@ -14,7 +14,7 @@ from PySide6.QtGui import QColor, QCursor, QFont, QGuiApplication, QIcon, QLinea
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGraphicsOpacityEffect, QGridLayout,
     QHBoxLayout, QLabel, QLineEdit, QListWidgetItem, QMainWindow, QMessageBox, QPlainTextEdit,
-    QHeaderView, QScrollArea, QSlider, QStackedWidget, QTableWidget, QTableWidgetItem,
+    QHeaderView, QScrollArea, QSizePolicy, QSlider, QStackedWidget, QTableWidget, QTableWidgetItem,
     QVBoxLayout, QWidget,
 )
 
@@ -103,11 +103,16 @@ class LevelMeter(QWidget):
     def paintEvent(self, _event) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        moving = motion.clock().enabled
+        tick = self._tick if moving else (1.0 if self.mode == "check" else 0.0)
+        if designs.active().paint_meter(painter, QRectF(self.rect()), self.mode, self._level, self._clipping,
+                                        self._phase if moving else 0.0, tick):
+            painter.end()
+            return
         painter.setPen(Qt.PenStyle.NoPen)
         width, middle = self.width(), self.height() / 2
         reach = middle - 3.0
         lit = self.alarm if self._clipping and self.mode == "level" else self.color
-        tick = self._tick if motion.clock().enabled else (1.0 if self.mode == "check" else 0.0)
         for index in range(self.GRAINS):
             along = index / (self.GRAINS - 1)
             x, y, heat = 3.0 + along * (width - 6.0), middle, 0.0
@@ -430,7 +435,7 @@ class _PracticeBox(QPlainTextEdit):
 
 def _dialog_meter() -> LevelMeter:
     """The level row of a dialog. Sand keeps its night row in both themes; another design's row wears its colours."""
-    return LevelMeter(None if designs.active().appearances else _theme.active())
+    return LevelMeter(None if designs.active().id == "sand" else _theme.active())
 
 
 class _Foot(QWidget):
@@ -1249,6 +1254,23 @@ def _combo(options, current) -> QComboBox:
     return combo
 
 
+class _Form(QFormLayout):
+    """Names and fields in rows. A name stands level with the middle of its field, and a long
+    entry in a drop-down does not make the page wider than the window."""
+
+    def addRow(self, name: str, field) -> None:  # noqa: N802
+        if isinstance(field, QComboBox):
+            field.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            field.setMinimumContentsLength(18)
+            field.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        label = QLabel(name)
+        if isinstance(field, QWidget):
+            field.ensurePolished()
+            label.setBuddy(field)
+        label.setMinimumHeight(field.sizeHint().height())
+        super().addRow(label, field)
+
+
 # Spoken prompts for the voice check. No digits: the scorer counts "30" against
 # "thirty" as an error, which would measure formatting instead of recognition.
 VOICE_PROMPTS = (
@@ -1843,6 +1865,7 @@ class SettingsDialog(_Dialog):
     def _page() -> tuple[QScrollArea, QVBoxLayout]:
         area = QScrollArea()
         area.setWidgetResizable(True)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         area.setFrameShape(QFrame.Shape.NoFrame)
         content = QWidget()
         page = QVBoxLayout(content)
@@ -1871,7 +1894,7 @@ class SettingsDialog(_Dialog):
         self.key_captured.connect(self._key_captured)
         self._capturing = False
         self._key_changed()
-        form = QFormLayout()
+        form = _Form()
         self.shortcut_mode = _combo((("Hold to talk, double-tap for hands-free", "hold_or_double_tap"),
                                      ("Hold to talk, or tap to keep recording", "hold_or_toggle"),
                                      ("Press to start, press again to stop", "toggle"),
@@ -1895,7 +1918,7 @@ class SettingsDialog(_Dialog):
         page.addWidget(self.language_note)
 
         page.addWidget(_section("Speech model and microphone"))
-        form = QFormLayout()
+        form = _Form()
         self.recognizer = _combo(
             [(spec.label + ("" if models.installed(self.root, spec.id) else "  (not downloaded)"), spec.id)
              for spec in models.CATALOG.values()], settings.recognizer)
@@ -1932,7 +1955,7 @@ class SettingsDialog(_Dialog):
         self._model_changed()
 
         page.addWidget(_section("Hands-free"))
-        form = QFormLayout()
+        form = _Form()
         self.handsfree_pause = _combo((("Short · 0.6 seconds", 600), ("Normal · 0.9 seconds", 900),
                                        ("Relaxed · 1.4 seconds", 1400), ("Long · 2 seconds", 2000)),
                                       settings.handsfree_pause_ms)
@@ -2112,7 +2135,7 @@ class SettingsDialog(_Dialog):
     def _sound_tab(self, settings: Settings) -> QWidget:
         area, page = self._page()
         page.addWidget(_section("Inserting text"))
-        insert_form = QFormLayout()
+        insert_form = _Form()
         self.insert_method = _combo((("Type it (never touches the clipboard)", "type"),
                                      ("Paste with Ctrl+V (restores your clipboard afterwards)", "paste"),
                                      ("Paste with Ctrl+Shift+V (some terminals)", "paste_ctrl_shift_v"),
@@ -2136,7 +2159,7 @@ class SettingsDialog(_Dialog):
         self.sounds = Tick("Play a short sound when recording starts and stops")
         self.sounds.setChecked(settings.audio_feedback)
         page.addWidget(self.sounds)
-        form = QFormLayout()
+        form = _Form()
         self.sound_theme = _combo((("Chime", "chime"), ("Pop", "pop"), ("Soft", "soft"),
                                    ("Custom (data/sounds/custom-start.wav, custom-stop.wav)", "custom")),
                                   settings.sound_theme)
@@ -2176,7 +2199,7 @@ class SettingsDialog(_Dialog):
         page.addWidget(_note("AI clean-up sends the transcript text (never audio) to a language model. "
                              "The default address is Ollama on this computer, so nothing leaves it. "
                              "If the AI cannot be reached in time, the plain transcript is inserted."))
-        form = QFormLayout()
+        form = _Form()
         self.ai_mode = _combo((("Off", "off"), ("Only when I use the AI shortcut", "shortcut"),
                                ("For every dictation", "always")), settings.ai_cleanup)
         form.addRow("AI clean-up", self.ai_mode)
@@ -2253,7 +2276,7 @@ class SettingsDialog(_Dialog):
     def _advanced_tab(self, settings: Settings) -> QWidget:
         area, page = self._page()
         page.addWidget(_section("History"))
-        form = QFormLayout()
+        form = _Form()
         self.history_size = Number()
         self.history_size.setRange(0, 50)
         self.history_size.setSpecialValueText("Off")
@@ -2272,7 +2295,7 @@ class SettingsDialog(_Dialog):
 
     def _advanced_extra(self, page: QVBoxLayout, settings: Settings) -> None:
         page.addWidget(_section("Memory"))
-        form = QFormLayout()
+        form = _Form()
         self.unload = _combo((("Never", 0), ("After 2 minutes", 2), ("After 5 minutes", 5),
                               ("After 10 minutes", 10), ("After 15 minutes", 15), ("After 1 hour", 60)),
                              settings.unload_after_minutes)

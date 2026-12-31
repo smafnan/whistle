@@ -27,6 +27,7 @@ components retain their own copyrights and license terms.
 | ONNX Runtime / Silero VAD | Local voice activity detection | https://github.com/microsoft/onnxruntime ; https://github.com/snakers4/silero-vad |
 | Hugging Face Hub / Tokenizers | Pinned model download during setup and text tokenization | https://github.com/huggingface/huggingface_hub ; https://github.com/huggingface/tokenizers |
 | CPython | Bundled Python interpreter and standard library | https://www.python.org/ ; https://docs.python.org/3/license.html |
+| Figtree | Typeface of the Pipes design, `src/whistle/assets/Figtree.ttf` (SIL Open Font License 1.1; text beside it in `Figtree-OFL.txt`) | https://fonts.google.com/specimen/Figtree |
 | Cactus Needle / Whistle | Speech API, native CPU runtime and model weights | https://github.com/cactus-compute/needle ; https://huggingface.co/Cactus-Compute/whistle |
 | PySide6 / Qt | Window, tray and indicator | https://doc.qt.io/qtforpython-6/ |
 | NumPy | Audio arrays and segmentation | https://numpy.org/ |

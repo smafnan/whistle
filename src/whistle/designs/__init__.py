@@ -1,4 +1,4 @@
-"""The designs the app can wear: one window and one pill, four looks.
+"""The designs the app can wear: one window and one pill, five looks.
 
 A design gives the colours for everything the style sheet draws. It may also give a
 painted home scene, a pill, a navigation line, buttons, a key and a mark; what it leaves
@@ -15,8 +15,8 @@ from .base import Design, Facts, NavLook, PillFacts, PillLook, Scene
 __all__ = ["DEFAULT", "ORDER", "Design", "Facts", "NavLook", "PillFacts", "PillLook", "Scene", "active", "every",
            "get", "use"]
 
-ORDER = ("chrome", "departures", "terminal", "sand")  # as the menu lists them
-DEFAULT = "sand"  # the look of 0.7.0; the other three are chosen by hand
+ORDER = ("pipes", "chrome", "departures", "terminal", "sand")  # as the menu lists them
+DEFAULT = "pipes"  # what a new copy wears; the others are chosen by hand
 
 _loaded: dict[str, Design] = {}
 _active = "sand"
@@ -28,7 +28,9 @@ def get(name: str) -> Design:
         name = DEFAULT
     if name not in _loaded:
         # Plain imports, so that the frozen build finds the modules.
-        if name == "chrome":
+        if name == "pipes":
+            from . import pipes as module
+        elif name == "chrome":
             from . import chrome as module
         elif name == "departures":
             from . import departures as module
