@@ -165,3 +165,27 @@ def verify_runtime(root: Path) -> dict:
         return manifest
     except (OSError, ValueError, KeyError) as exc:
         raise RuntimeError("The Cactus Whistle runtime is not ready. Install Whistle again.") from exc
+
+
+_crash_files = []  # open for as long as the process runs: faulthandler writes into them
+
+
+def record_crashes(root: Path, part: str) -> bool:
+    """On macOS and Linux: if this process crashes in native code, write down where, in
+    data/crash-<part>.txt: names of functions only, never text or sound. What an earlier run
+    left is kept as crash-<part>-before.txt. True when the last run ended that way."""
+    if sys.platform == "win32":  # Windows also reports errors there that a library handles by itself
+        return False
+    import faulthandler
+
+    path = root / "data" / f"crash-{part}.txt"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        crashed = path.is_file() and path.stat().st_size > 0
+        if crashed:
+            path.replace(path.with_name(f"crash-{part}-before.txt"))
+        _crash_files.append(path.open("w", encoding="utf-8"))
+        faulthandler.enable(_crash_files[-1])
+    except OSError:
+        return False
+    return crashed

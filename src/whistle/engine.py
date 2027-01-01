@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import multiprocessing as mp
 from multiprocessing import shared_memory
+import os
 import queue
+import threading
 import time
 from dataclasses import asdict
 from pathlib import Path
@@ -14,6 +16,7 @@ import numpy as np
 from .audio import MAX_CAPTURE_SAMPLES, CapturedAudio, is_silent, split_audio, to_16khz
 from .config import Settings
 from .language import URDU, choose_language, right_to_left, spoken_languages, without_urdu
+from .runtime import record_crashes
 from .text import format_transcript
 
 MAX_AUDIO_BYTES = MAX_CAPTURE_SAMPLES * np.dtype(np.float32).itemsize
@@ -119,7 +122,17 @@ def load_recognizer(directory: Path, recognizer: str):
     return model
 
 
+def _end_with_the_app() -> None:
+    """A speech process left over by an app that crashed would keep gigabytes of memory."""
+    app = mp.parent_process()
+    if app is not None:
+        app.join()
+        os._exit(0)
+
+
 def worker_main(root: str, requests, responses, recognizer: str = "whistle") -> None:
+    record_crashes(Path(root), "engine")
+    threading.Thread(target=_end_with_the_app, name="whistle-parent", daemon=True).start()
     try:
         model = load_recognizer(Path(root), recognizer)
         responses.put({"kind": "ready"})

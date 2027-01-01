@@ -29,7 +29,8 @@ WINDOW = textwrap.dedent("""
     edit = QPlainTextEdit()
     edit.resize(500, 300)
     edit.textChanged.connect(lambda: open(sys.argv[1], "w", encoding="utf-8").write(edit.toPlainText()))
-    edit.show(); edit.raise_(); edit.activateWindow()
+    edit.showFullScreen() if sys.argv[2:] == ["full"] else edit.show()
+    edit.raise_(); edit.activateWindow()
     app.exec()
 """)
 RIGHT_COMMAND, F9 = 54, 101
@@ -56,10 +57,11 @@ def until(condition, seconds: float = 5.0) -> bool:
 
 
 @pytest.fixture
-def editor(tmp_path):
+def editor(tmp_path, request):
+    full = ["full"] if getattr(request, "param", False) else []
     file = tmp_path / "text.txt"
     file.write_text("", encoding="utf-8")
-    process = subprocess.Popen([sys.executable, "-c", WINDOW, str(file)])
+    process = subprocess.Popen([sys.executable, "-c", WINDOW, str(file), *full])
     api = win32._get_api()
 
     def ready() -> bool:
@@ -69,7 +71,7 @@ def editor(tmp_path):
     try:
         if not until(ready, 20):
             pytest.fail(f"the test window did not come to the front (in front: {api.foreground()})")
-        time.sleep(0.5)
+        time.sleep(2.5 if full else 0.5)  # the way to full screen is animated
         yield lambda: file.read_text(encoding="utf-8")
     finally:
         process.kill()
@@ -132,3 +134,46 @@ def test_pasting_gives_the_pasteboard_back(editor):
 def test_letters_have_key_codes():
     codes = mac._letters()
     assert codes[ord("V")] == 9 and len(set(codes.values())) >= 36
+
+
+@pytest.fixture(scope="module")
+def application():
+    """Started like the app at login, without a window."""
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication
+
+    application = QApplication.instance() or QApplication([])
+    until(application.processEvents, 0.5)
+    mac.stay_behind(QTimer.singleShot)
+    until(application.processEvents, 1.5)
+    assert not mac.AppKit.NSApp.isActive()
+    return application
+
+
+@pytest.mark.parametrize("editor", [False, True], indirect=True)
+def test_the_pill_shows_over_an_app_and_leaves_it_the_keyboard(application, editor):
+    """Also over an app that fills the screen. Showing the pill must not make this app the active one:
+    the text field would lose the keyboard and the dictation could not be written."""
+    from whistle import ui
+
+    target = win32.capture_target()
+    pill = ui.Indicator()
+
+    def on_screen() -> bool:
+        application.processEvents()
+        number = mac._native(int(pill.winId())).windowNumber()
+        windows = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, 0)
+        return any(window[Quartz.kCGWindowNumber] == number for window in windows)
+
+    try:
+        for _again in range(2):
+            pill.display("Listening", application.primaryScreen(), meter=True)
+            assert until(on_screen)
+            until(lambda: False, 1.0)
+            assert on_screen() and win32.capture_target() == target
+            pill.hide()
+        win32.insert_text("still here", target)
+        assert until(lambda: editor() == "still here"), editor()
+    finally:
+        pill.hide()
+        pill.deleteLater()

@@ -280,6 +280,13 @@ class TrayApplication(QObject):
             self.window.show()
         if desktop.wayland():
             QTimer.singleShot(0, self._explain_wayland)
+        if desktop.MAC:
+            self._started = time.monotonic()
+            self.application.applicationStateChanged.connect(self._dock_clicked)
+            if not self.window.isVisible() and self.application.platformName() == "cocoa":
+                from . import mac
+
+                QTimer.singleShot(500, lambda: mac.stay_behind(QTimer.singleShot))
         LOGGER.info("Application started")
 
     def _set_autostart(self, wanted: bool) -> None:
@@ -332,6 +339,15 @@ class TrayApplication(QObject):
 
     def _activate(self, reason) -> None:
         if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
+            self.show()
+
+    def _dock_clicked(self, state) -> None:
+        """macOS only says that the app became active. With no window open that was the Dock icon or
+        a second start from Applications; right after a hidden start it is only the start itself."""
+        if (state == Qt.ApplicationState.ApplicationActive and not self._closed
+                and time.monotonic() - self._started > 3.0
+                and not any(window.isVisible() and window is not self.indicator
+                            for window in self.application.topLevelWidgets())):
             self.show()
 
     def show(self) -> None:
@@ -1272,7 +1288,7 @@ class TrayApplication(QObject):
                 self.set_status(f"Text kept for copying: {exc}")
                 self.notice("Text was not fully inserted. Open the app to review and copy the transcript.")
                 self._flash_problem(self._recovery_hint())
-                LOGGER.warning("Insertion stopped (%s)", type(exc).__name__)
+                LOGGER.warning("Insertion stopped (%s)", exc if isinstance(exc, NativeError) else type(exc).__name__)
         self.session.target = None
         self.session.request_id = None
         if text:

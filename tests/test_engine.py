@@ -593,3 +593,51 @@ def test_real_immediate_cancel_leaves_no_shared_mapping_or_queue_feeder(maximal_
     time.sleep(0.5)
     assert [thread for thread in threading.enumerate()
             if thread.name == "QueueFeederThread" and thread not in initial_threads] == []
+
+
+APP_THAT_DIES = """
+import multiprocessing, os, sys, time
+from whistle import engine
+
+def worker():
+    import threading
+    threading.Thread(target=engine._end_with_the_app, daemon=True).start()
+    time.sleep(60)
+
+if __name__ == "__main__":
+    process = multiprocessing.get_context("spawn").Process(target=worker, daemon=True)
+    process.start()
+    time.sleep(2.0)
+    print(process.pid, flush=True)
+    os._exit(1)  # as in a crash: nothing is closed or ended
+"""
+
+
+def test_the_speech_process_ends_with_an_app_that_crashed(tmp_path):
+    import os
+    import subprocess
+
+    script = tmp_path / "app.py"
+    script.write_text(APP_THAT_DIES, encoding="utf-8")
+    source = os.path.dirname(os.path.dirname(engine.__file__))
+    started = time.monotonic()
+    # The worker holds the pipe too: this only returns early when it ended as well.
+    done = subprocess.run([sys.executable, str(script)], stdout=subprocess.PIPE, text=True, timeout=45,
+                          env={**os.environ, "PYTHONPATH": source})
+    assert int(done.stdout) > 0 and time.monotonic() - started < 40
+
+
+def test_a_crash_leaves_a_trace_for_the_next_start(tmp_path, monkeypatch):
+    import faulthandler
+
+    monkeypatch.setattr(faulthandler, "enable", lambda file: None)
+    monkeypatch.setattr(runtime.sys, "platform", "darwin")
+    assert runtime.record_crashes(tmp_path, "app") is False
+    assert runtime.record_crashes(tmp_path, "app") is False  # the last run ended well
+    while runtime._crash_files:
+        runtime._crash_files.pop().close()
+    (tmp_path / "data" / "crash-app.txt").write_text("Fatal Python error", encoding="utf-8")
+    assert runtime.record_crashes(tmp_path, "app") is True
+    assert (tmp_path / "data" / "crash-app-before.txt").read_text(encoding="utf-8") == "Fatal Python error"
+    while runtime._crash_files:
+        runtime._crash_files.pop().close()

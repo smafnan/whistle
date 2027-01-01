@@ -931,11 +931,17 @@ class Curtain(QWidget):
 
 
 def tint_title_bar(window: QWidget, palette: theme.Palette) -> None:
-    """Colour a window's title bar like the page under it (Windows 11; older systems ignore it)."""
-    if sys.platform != "win32" or QGuiApplication.platformName() != "windows":
+    """Colour a window's title bar like the page under it (macOS and Windows 11; others ignore it)."""
+    if QGuiApplication.platformName() not in ("windows", "cocoa"):
         return
     if (window.windowType() not in (Qt.WindowType.Window, Qt.WindowType.Dialog)
             or window.windowFlags() & Qt.WindowType.FramelessWindowHint):
+        return
+    if sys.platform == "darwin":
+        from . import mac
+
+        page = QColor(palette.window)
+        mac.tint_title_bar(int(window.winId()), page.redF(), page.greenF(), page.blueF(), page.lightnessF() < 0.5)
         return
     try:
         import ctypes

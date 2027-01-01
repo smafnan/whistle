@@ -1,6 +1,6 @@
 # User guide
 
-This guide covers Whistle `v0.11.0`. For installation, start with the
+This guide covers Whistle `v0.11.1`. For installation, start with the
 [repository README](../README.md). This release is an experimental Windows tray
 application; test your microphone and intended text fields before relying on it
 for daily use.

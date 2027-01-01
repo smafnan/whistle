@@ -4,6 +4,28 @@ Changes to Whistle are recorded here; until 0.6.0 the app was called Whistle
 Dictation, and the entries of those versions keep that name. Versions follow semantic
 versioning; the 0.x series is an early release while desktop compatibility is evaluated.
 
+## [0.11.1] — 2027-01-01
+
+Whistle behaves like a Mac app on a Mac.
+
+### Fixed
+
+- On a Mac the floating widget now shows above an app that fills the screen, and on every
+  desktop.
+- On a Mac showing the widget took the keyboard away from the text field, so a dictation could
+  stop halfway with nothing written. The text field now keeps it from start to end.
+- If the app ends unexpectedly, its speech process ends with it. Until now it stayed behind
+  on a Mac and on Linux and kept its memory, more than a gigabyte with some models.
+
+### Changed
+
+- On a Mac the title bar has the colour of the window, and the settings use the full width:
+  long entries are no longer cut off.
+- On a Mac a click on the Dock icon, or opening the app again, brings up the window.
+- On a Mac and on Linux a crash leaves a short trace for the next start (names of functions
+  only, never text or sound). [Troubleshooting](docs/TROUBLESHOOTING.md#after-a-crash) says
+  where it is.
+
 ## [0.11.0] — 2026-12-31
 
 Whistle writes Urdu.

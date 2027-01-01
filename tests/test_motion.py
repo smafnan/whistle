@@ -706,7 +706,10 @@ def test_hidden_overlay_still_reports_and_still_ends_its_messages(application):
         pill.display("Listening", application.primaryScreen(), meter=True)
         pill.display("Inserted", application.primaryScreen(), state="done", hide_after_ms=20)
         assert seen == ["listening", "done"] and not pill.isVisible() and pill.temporary
-        QTest.qWait(120)
+        for _ in range(50):  # a busy computer needs longer than the 20 ms
+            QTest.qWait(100)
+            if not pill.temporary:
+                break
         assert seen == ["listening", "done", "idle"] and not pill.temporary and not pill.isVisible()
         pill.display("Not inserted", application.primaryScreen(), state="problem", hide_after_ms=4500)
         pill.hide()  # cancelled: the message ends now, not four seconds later

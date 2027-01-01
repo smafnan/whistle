@@ -20,6 +20,16 @@ Click into a text field, hold the right Command key, speak and let go. Double-ta
 to dictate without holding it; Escape cancels. You can choose another key in Settings.
 Whistle's icon is in the menu bar at the top right.
 
+The small widget that shows the recording floats above every app, also one that fills the
+screen. Click Whistle in the Dock, or open it again, to bring up its window.
+
+If Whistle closes by itself
+----------------------------
+macOS writes a report: open the Console app, choose Crash Reports and look for Whistle.
+Whistle keeps a short trace of its own in
+~/Library/Application Support/Whistle/data, in files whose names start with "crash-".
+Neither holds what you said. Both help to find the cause.
+
 After an update
 ---------------
 macOS ties the Accessibility permission to one version of an unsigned app. If the key does

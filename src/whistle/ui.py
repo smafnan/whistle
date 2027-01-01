@@ -331,6 +331,10 @@ class Indicator(QWidget):
             if motion.clock().enabled:
                 self._pop.value = 0.0
         self._fit()
+        if QGuiApplication.platformName() == "cocoa":
+            from . import mac
+
+            mac.float_over_apps(int(self.winId()))
         self.show()
         self._show_pop()
         self._last_frame = time.perf_counter()
@@ -1279,6 +1283,13 @@ def _combo(options, current) -> QComboBox:
 class _Form(QFormLayout):
     """Names and fields in rows. A name stands level with the middle of its field, and a long
     entry in a drop-down does not make the page wider than the window."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        # The same on every system: a Mac would centre the rows and cut long entries short.
+        self.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        self.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
+        self.setFormAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
 
     def addRow(self, name: str, field) -> None:  # noqa: N802
         if isinstance(field, QComboBox):

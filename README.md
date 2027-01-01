@@ -15,7 +15,7 @@ Whisper large-v3-turbo runs on an Intel GPU or on the CPU, and Parakeet (several
 times faster on a CPU), Whisper small (which can translate) and the compact Cactus
 Whistle model are available in Settings.
 
-**Version 0.11.0 · Experimental · Windows x64 · macOS on Apple chips (preview) · Linux x86_64 (preview)**
+**Version 0.11.1 · Experimental · Windows x64 · macOS on Apple chips (preview) · Linux x86_64 (preview)**
 
 Download the release for your system from the **Releases** page of this repository
 · [User guide](docs/USER_GUIDE.md)
@@ -261,8 +261,8 @@ before copying after partial delivery.
 
 The initial build passed **156 automated tests and 19 subtests**, native model
 diagnostics, synthetic speech recognition, and source/portable startup checks.
-Version 0.11.0 passes its automated tests from source on each system: **821 on
-Windows, 835 on Linux and 780 on a Mac**, each with 19 subtests; tests about another
+Version 0.11.1 passes its automated tests from source on each system: **828 on
+Windows, 838 on Linux and 785 on a Mac**, each with 19 subtests; tests about another
 system's keys are left out. The finished Mac and Linux packages
 were started on the computers that built them and transcribed recorded clips in English
 and Urdu; those of version 0.10.0 were also installed on fresh test computers. A

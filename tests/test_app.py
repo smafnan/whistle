@@ -3484,3 +3484,21 @@ def test_an_unreadable_settings_file_does_not_stop_the_model(harness, tmp_path, 
     controller.handle_event({"kind": "ready"} if event == "ready" else LOAD_FAILED)
     assert controller.session.state == (State.READY if event == "ready" else State.LOADING)
     assert path.read_text(encoding="utf-8") == "{not json"
+
+
+def test_the_dock_icon_opens_the_window(harness):
+    """macOS only reports that the app became active."""
+    import time
+
+    from PySide6.QtCore import Qt
+
+    controller = harness.build()
+    active = Qt.ApplicationState.ApplicationActive
+    controller._started = time.monotonic()
+    controller._dock_clicked(active)
+    assert not controller.window.isVisible()  # a hidden start at sign-in stays hidden
+    controller._started -= 10
+    controller._dock_clicked(Qt.ApplicationState.ApplicationInactive)
+    assert not controller.window.isVisible()
+    controller._dock_clicked(active)
+    assert controller.window.isVisible()

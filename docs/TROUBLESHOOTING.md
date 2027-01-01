@@ -218,11 +218,18 @@ the tray app's long-recording segmentation is not applied by this command.
 ## Report a problem
 
 Open an issue in the issue tracker of this repository with the app
-version, Windows version and architecture, installation method, steps to reproduce,
+version, system version and architecture, installation method, steps to reproduce,
 expected result, actual status message, and destination application/version if
 insertion is involved. Mention whether **Test microphone**, Notepad insertion,
 doctor, and smoke checks succeeded when applicable. For device problems, include
 the microphone model and whether you selected a device or the Windows default.
+
+### After a crash
+
+On a Mac and on Linux the app writes down where it stopped, in files whose names start
+with `crash-` in its `data` folder (on a Mac `~/Library/Application Support/Whistle/data`).
+They hold names of functions only, never text or sound. A Mac also keeps its own report:
+open the Console app, choose **Crash Reports** and look for Whistle. Attach both.
 
 Review diagnostics before sharing them. Doctor output contains the local root
 path and device names; the settings file can contain personal dictionary entries.

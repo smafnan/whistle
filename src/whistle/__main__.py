@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from .runtime import (adopt_bundled_models, app_directory, configure_environment, download_runtime,
-                      find_bundled_portaudio, verify_runtime)
+                      find_bundled_portaudio, record_crashes, verify_runtime)
 
 
 def worker_check(root: Path, model_id: str, settings=None) -> dict:
@@ -249,6 +249,8 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
             raise
         setup_logging(root)
+        if not args.smoke_test and record_crashes(root, "app"):
+            logging.getLogger("whistle").warning("The last run ended in a crash: see crash-app-before.txt")
         if not args.smoke_test:
             from .system import adopt_old_name
             try:

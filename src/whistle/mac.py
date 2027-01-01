@@ -18,6 +18,7 @@ import queue
 import threading
 import time
 
+import AppKit
 import Quartz
 from AppKit import NSWorkspace
 from ApplicationServices import AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt
@@ -77,6 +78,57 @@ def _code(vkey: int, label: str = "") -> int:
 def allowed(ask: bool = False) -> bool:
     """Whether the user lets this app see and send keys; `ask` shows the system's own question."""
     return bool(AXIsProcessTrustedWithOptions({kAXTrustedCheckOptionPrompt: ask}))
+
+
+def _native(number: int):
+    """The Cocoa window behind a Qt window; `number` is its winId() on a real Mac screen."""
+    import objc
+
+    view = objc.objc_object(c_void_p=ctypes.c_void_p(number))
+    return view.window()
+
+
+def float_over_apps(number: int) -> None:
+    """Let the pill show above every app, also one that fills the screen, and never take the keyboard.
+
+    Without this macOS keeps the pill out of the space of a full-screen app, and showing it makes this
+    app the active one: the text field loses the keyboard in the middle of a dictation."""
+    window = _native(number)
+    window.setStyleMask_(window.styleMask() | AppKit.NSWindowStyleMaskNonactivatingPanel)
+    window.setCollectionBehavior_(
+        AppKit.NSWindowCollectionBehaviorCanJoinAllSpaces | AppKit.NSWindowCollectionBehaviorStationary
+        | AppKit.NSWindowCollectionBehaviorIgnoresCycle | AppKit.NSWindowCollectionBehaviorFullScreenAuxiliary)
+    window.setHidesOnDeactivate_(False)
+
+
+def stay_behind(later) -> None:
+    """After a start without a window, for example at login. macOS keeps the coming to the front that
+    belongs to a start until the app shows its first window. That would be the pill of the first
+    dictation, and the text field would lose the keyboard. So an unseen window takes it, while this app
+    may not come to the front. `later(milliseconds, function)` runs the second half."""
+    app = AppKit.NSApplication.sharedApplication()
+    app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyProhibited)
+    window = AppKit.NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
+        ((0, 0), (1, 1)), AppKit.NSWindowStyleMaskNonactivatingPanel, AppKit.NSBackingStoreBuffered, False)
+    window.setReleasedWhenClosed_(False)
+    window.setAlphaValue_(0.0)
+    window.setIgnoresMouseEvents_(True)
+    window.orderFrontRegardless()
+
+    def done() -> None:
+        window.orderOut_(None)
+        app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyRegular)
+
+    later(700, done)
+
+
+def tint_title_bar(number: int, red: float, green: float, blue: float, dark: bool) -> None:
+    """A title bar in the colour of the page under it, with its name in readable letters."""
+    window = _native(number)
+    name = AppKit.NSAppearanceNameDarkAqua if dark else AppKit.NSAppearanceNameAqua
+    window.setAppearance_(AppKit.NSAppearance.appearanceNamed_(name))
+    window.setTitlebarAppearsTransparent_(True)
+    window.setBackgroundColor_(AppKit.NSColor.colorWithSRGBRed_green_blue_alpha_(red, green, blue, 1.0))
 
 
 class _Tap:
